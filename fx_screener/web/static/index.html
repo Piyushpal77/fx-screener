@@ -961,7 +961,7 @@
       <div class="brand-logo">FX</div>
       <div class="brand-title">
         <h1>FX & Precious Metals Multi-Factor Terminal</h1>
-        <p>28 G8 Currency Pairs + USD/INR + Gold & Silver • Multi-Timeframe Confluence & Interactive Charts</p>
+        <p>28 G8 Currency Pairs + USD/INR + Gold, Silver, Brent & Copper • Multi-Timeframe Confluence & Interactive Charts</p>
       </div>
     </div>
 
@@ -1015,7 +1015,7 @@
 
       <div class="filter-toolbar">
         <div class="filter-pills">
-          <button class="pill active" data-filter="all" onclick="setFilterMode('all')">All (31)</button>
+          <button class="pill active" data-filter="all" onclick="setFilterMode('all')">All (33)</button>
           <button class="pill" data-filter="strong" onclick="setFilterMode('strong')">★ Strong Signals</button>
           <button class="pill" data-filter="confluence" onclick="setFilterMode('confluence')">MTF Confluence</button>
           <button class="pill" data-filter="squeeze" onclick="setFilterMode('squeeze')">Squeeze / Breakout</button>
@@ -1372,20 +1372,35 @@
         updateEntryVerticalLinePosition();
       });
 
+      let isSyncingCrosshair = false;
       mainChart.subscribeCrosshairMove((param) => {
-        if (!param || !param.time) {
-          subChart.clearCrosshairPosition();
+        if (isSyncingCrosshair) return;
+        if (!param || !param.time || !param.sourceEvent) {
+          if (!param || !param.time) {
+            isSyncingCrosshair = true;
+            subChart.clearCrosshairPosition();
+            isSyncingCrosshair = false;
+          }
           return;
         }
+        isSyncingCrosshair = true;
         const targetSeries = activeSubchart === "rsi" ? rsiSeries : macdLineSeries;
         subChart.setCrosshairPosition(0, param.time, targetSeries);
+        isSyncingCrosshair = false;
       });
       subChart.subscribeCrosshairMove((param) => {
-        if (!param || !param.time) {
-          mainChart.clearCrosshairPosition();
+        if (isSyncingCrosshair) return;
+        if (!param || !param.time || !param.sourceEvent) {
+          if (!param || !param.time) {
+            isSyncingCrosshair = true;
+            mainChart.clearCrosshairPosition();
+            isSyncingCrosshair = false;
+          }
           return;
         }
+        isSyncingCrosshair = true;
         mainChart.setCrosshairPosition(0, param.time, candleSeries);
+        isSyncingCrosshair = false;
       });
 
       window.addEventListener("resize", () => {

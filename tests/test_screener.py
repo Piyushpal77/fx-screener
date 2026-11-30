@@ -29,15 +29,17 @@ def test_v1_screener_intact() -> None:
 
 
 def test_v2_universe_and_early_indicators() -> None:
-    assert len(UNIVERSE) == 31
+    assert len(UNIVERSE) == 33
     assert len(FX_28_PAIRS) == 28
     assert "USD/INR" in ALL_PAIRS
     assert "XAU/USD" in ALL_PAIRS
+    assert "BRENT/USD" in ALL_PAIRS
+    assert "COPPER/USD" in ALL_PAIRS
 
     provider = SyntheticProviderV2(seed=101)
     data = provider.fetch_universe()
-    assert len(data) == 31
-    for pair in ("EUR/USD", "GBP/JPY", "USD/JPY", "USD/INR", "XAU/USD", "XAG/USD"):
+    assert len(data) == 33
+    for pair in ("EUR/USD", "GBP/JPY", "USD/JPY", "USD/INR", "XAU/USD", "XAG/USD", "BRENT/USD", "COPPER/USD"):
         assert set(data[pair].keys()) == {"H1", "H4", "D1", "W1"}
         snap_d1 = compute_indicators_v2(data[pair]["D1"])
         assert snap_d1.close > 0
@@ -65,7 +67,7 @@ def test_v2_scoring_weights_and_top_picks() -> None:
 
     data = SyntheticProviderV2(seed=42).fetch_universe()
     result = analyze_universe_v2(data, cfg, source="synthetic")
-    assert len(result.pairs) == 31
+    assert len(result.pairs) == 33
     assert len(result.strength_matrix.ranked) == len(G8_CURRENCIES)
 
     for p in result.pairs:
@@ -85,7 +87,7 @@ def test_v2_web_app_and_asap_exit_engine(tmp_path: Path) -> None:
     app = create_web_app(config=cfg, tracker=tracker)
     state = app.state.screener
     assert state.result is not None
-    assert len(state.result.pairs) == 31
+    assert len(state.result.pairs) == 33
 
     iso_tracker = SignalTrackerV2(
         db_path=tmp_path / "v2_iso.sqlite3",

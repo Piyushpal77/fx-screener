@@ -162,7 +162,7 @@ class FxScreenerApp(App):
     """
 
     BINDINGS = [
-        Binding("1", "filter_mode('all')", "1:All(31)"),
+        Binding("1", "filter_mode('all')", "1:All(33)"),
         Binding("2", "filter_mode('confluence')", "2:Confluence★"),
         Binding("3", "filter_mode('strong')", "3:Strong(>=60)"),
         Binding("4", "filter_mode('squeeze')", "4:Squeeze/Brk"),

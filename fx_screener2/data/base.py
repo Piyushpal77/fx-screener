@@ -45,6 +45,8 @@ BASELINE_PRICES: Dict[str, float] = {
     "USD/INR": 84.40,
     "XAU/USD": 2655.40,
     "XAG/USD": 31.15,
+    "BRENT/USD": 73.50,
+    "COPPER/USD": 4.2500,
 }
 
 

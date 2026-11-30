@@ -1,4 +1,4 @@
-"""Universe of 28 G8 FX pairs, USD/INR, and 2 Precious Metals (Gold & Silver)."""
+"""Universe of 28 G8 FX pairs, USD/INR, and 4 Commodities (Gold, Silver, Brent Crude Oil, Copper)."""
 
 from __future__ import annotations
 
@@ -126,6 +126,34 @@ def _build_universe() -> List[InstrumentSpec]:
             pip_size=0.01,         # $0.01 per pip on Silver
             contract_size=5_000.0, # 1 standard lot = 5,000 troy oz
             decimals=3,
+        )
+    )
+    specs.append(
+        InstrumentSpec(
+            pair="BRENT/USD",
+            base="BRENT",
+            quote="USD",
+            category="Commodity",
+            yf_ticker="BZ=F",
+            yf_fallback="BNO",
+            oanda_instrument="BCO_USD",
+            pip_size=0.01,         # $0.01 per pip on Brent Crude
+            contract_size=1_000.0, # 1 standard lot = 1,000 barrels
+            decimals=2,
+        )
+    )
+    specs.append(
+        InstrumentSpec(
+            pair="COPPER/USD",
+            base="COPPER",
+            quote="USD",
+            category="Commodity",
+            yf_ticker="HG=F",
+            yf_fallback="CPER",
+            oanda_instrument="XCU_USD",
+            pip_size=0.001,        # $0.001 per pip on Copper ($/lb)
+            contract_size=25_000.0,# 1 standard lot = 25,000 lbs
+            decimals=4,
         )
     )
     return specs

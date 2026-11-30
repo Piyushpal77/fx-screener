@@ -1077,7 +1077,7 @@
 
       <div class="filter-toolbar">
         <div class="filter-pills">
-          <button class="pill active" data-filter="all" onclick="setFilterMode('all')">All (31)</button>
+          <button class="pill active" data-filter="all" onclick="setFilterMode('all')">All (33)</button>
           <button class="pill" data-filter="top5" onclick="setFilterMode('top5')">★ Top 5 L/S</button>
           <button class="pill" data-filter="early" onclick="setFilterMode('early')">⚡ Early Entries</button>
           <button class="pill" data-filter="exit_alerts" onclick="setFilterMode('exit_alerts')" style="border-color:rgba(245,158,11,0.5); color:#fbbf24;">⚠ Exit Alerts</button>
@@ -1375,7 +1375,7 @@
           horzLines: { visible: false },
         },
         crosshair: {
-          mode: LightweightCharts.CrosshairMode.Magnet,
+          mode: LightweightCharts.CrosshairMode.Normal,
         },
         kineticScroll: {
           mouse: true,
@@ -1492,20 +1492,35 @@
         updateEntryVerticalLinePosition();
       });
 
+      let isSyncingCrosshair = false;
       mainChart.subscribeCrosshairMove((param) => {
-        if (!param || !param.time || !param.point) {
-          subChart.clearCrosshairPosition();
+        if (isSyncingCrosshair) return;
+        if (!param || !param.time || !param.point || !param.sourceEvent) {
+          if (!param || !param.time) {
+            isSyncingCrosshair = true;
+            subChart.clearCrosshairPosition();
+            isSyncingCrosshair = false;
+          }
           return;
         }
+        isSyncingCrosshair = true;
         const targetSeries = activeSubchart === "rsi" ? rsiSeries : (activeSubchart === "ewo" ? ewoSeries : macdLineSeries);
         try { subChart.setCrosshairPosition(0, param.time, targetSeries); } catch (e) {}
+        isSyncingCrosshair = false;
       });
       subChart.subscribeCrosshairMove((param) => {
-        if (!param || !param.time || !param.point) {
-          mainChart.clearCrosshairPosition();
+        if (isSyncingCrosshair) return;
+        if (!param || !param.time || !param.point || !param.sourceEvent) {
+          if (!param || !param.time) {
+            isSyncingCrosshair = true;
+            mainChart.clearCrosshairPosition();
+            isSyncingCrosshair = false;
+          }
           return;
         }
+        isSyncingCrosshair = true;
         try { mainChart.setCrosshairPosition(0, param.time, candleSeries); } catch (e) {}
+        isSyncingCrosshair = false;
       });
     }
 
