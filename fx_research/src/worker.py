@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import subprocess
 import sys
 import time
 from datetime import UTC, datetime
@@ -74,6 +75,18 @@ def recover_experiments(db):
         record(db, frame, bars, rules, cutoff, preview=True)
 
 
+def launch_lab():
+    # A read-only ledger consumer. Never wait on network or replay in the capture loop.
+    with (ROOT / "lab.log").open("a", encoding="utf8") as output:
+        return subprocess.Popen(
+            [sys.executable, "-m", "src.lab", "--live", "--refresh"],
+            cwd=os.path.dirname(os.path.dirname(__file__)),
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+
+
 def main():
     ROOT.mkdir(exist_ok=True, parents=True)
     if os.name == "nt":
@@ -92,6 +105,8 @@ def main():
         recover_experiments(db)
     except Exception:
         logging.getLogger(__name__).exception("Could not recover archived experiment")
+    job = None
+    last_lab = None
     while True:
         try:
             t = int(time.time()) - 90
@@ -108,6 +123,18 @@ def main():
             atomic(
                 ROOT / "heartbeat.json", {"last": int(time.time()), "version": VERSION}
             )
+            if (
+                "--once" not in sys.argv
+                and t // 3600 != last_lab
+                and (job is None or job.poll() is not None)
+            ):
+                last_lab = t // 3600
+                try:
+                    job = launch_lab()
+                except OSError:
+                    logging.getLogger(__name__).exception(
+                        "Could not start hourly lab replay"
+                    )
             capture_macro(db)
         except Exception:
             logging.getLogger(__name__).exception("Cycle failed")

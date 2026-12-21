@@ -1,4 +1,6 @@
-# FX Research · Release 1 and Milestone 5
+# FX Research · Release 1 through Milestone 6
+
+The [Entry & exit lab](http://127.0.0.1:8765/?view=trades) compares simulated gross outcomes independently of forecast checkpoints. After the initial market data import run `.venv/Scripts/python.exe -m src.lab_feed` then `.venv/Scripts/python.exe -m src.lab` to populate the historical workspace. See [Milestone 6 methods and limitations](docs/MILESTONE_6.md).
 
 The [Prediction lab](http://127.0.0.1:8765/?view=lab) compares a multi-factor core with a separate prospective USD macro experiment. See [Milestone 5 rules and limitations](docs/MILESTONE_5.md) for factor definitions, coverage, timing and interpretation.
 

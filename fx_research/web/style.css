@@ -1,6 +1,81 @@
 * {
   box-sizing: border-box;
 }
+.tradeBar,
+.tradeGrid,
+.kpis {
+  display: grid;
+  gap: 14px;
+}
+.tradeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  margin-top: 18px;
+}
+.tradeBar label,
+.tradeBar small {
+  color: #9aadbf;
+  font-size: 12px;
+}
+.tradeBar label select,
+.tradeBar .filters {
+  display: flex;
+  margin-top: 5px;
+  padding: 6px;
+}
+.tradeBar .filters {
+  padding: 0;
+}
+.tradeGrid {
+  grid-template-columns: 1.12fr 1fr;
+  margin: 14px 0;
+}
+.kpis {
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0 20px;
+}
+.kpis b {
+  display: block;
+  font-size: 20px;
+  margin-top: 4px;
+}
+.trades .scroll {
+  max-height: 490px;
+}
+.trades .filters {
+  gap: 5px;
+}
+.trades td,
+.trades th {
+  padding: 10px;
+}
+.trades button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 1200px) {
+  .tradeGrid {
+    grid-template-columns: 1fr;
+  }
+  header nav {
+    gap: 0;
+    font-size: 12px;
+  }
+  nav button {
+    padding: 6px;
+  }
+}
+@media (max-width: 620px) {
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .trades .line {
+    gap: 6px;
+  }
+}
 .experiment .scroll {
   max-height: 305px;
 }

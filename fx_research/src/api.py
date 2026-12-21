@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from . import lab_report
 from .experiments import report
 from .feed import CCY, ROOT, SYMBOLS, manifest, read
 from .ledger import latest, summary
@@ -138,6 +139,36 @@ def chart(s: str, frame: str):
         {"time": int(t.timestamp()), "open": o, "high": h, "low": l, "close": c}
         for t, o, h, l, c in data.itertuples()
     ]
+
+
+@app.get("/api/lab")
+def lab_index():
+    return lab_report.index()
+
+
+@app.get("/api/lab/{symbol}/{frame}")
+def lab_results(
+    symbol: str,
+    frame: str,
+    phase: str = "Development",
+    policy: str = "All",
+    target: float = 2,
+    variant: int = 0,
+    style: str = "ATR",
+):
+    if (
+        symbol not in SYMBOLS
+        or frame not in STEPS
+        or policy not in ("Single", "All")
+        or target not in lab_report.TARGETS
+        or style not in lab_report.STYLES
+        or not 0 <= variant < len(lab_report.VARIANTS)
+    ):
+        raise HTTPException(400, "Invalid research query")
+    result = lab_report.report(symbol, frame, phase, policy, target, variant, style)
+    if result is None:
+        raise HTTPException(404, "No verified sample for this selection")
+    return result
 
 
 web = Path(__file__).resolve().parents[1] / "web" / "dist"

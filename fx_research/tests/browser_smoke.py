@@ -42,6 +42,19 @@ with sync_playwright() as p:
     page.get_by_label("Rank by engine").select_option("macro")
     page.get_by_role("button", name="All instruments", exact=True).click()
     assert page.locator(".experiment .scroll tbody tr").count() == 33
+    page.get_by_role("button", name="Entry & exit", exact=True).click()
+    page.get_by_text("Entry comparison", exact=True).wait_for()
+    assert page.locator(".tradeGrid section").first.locator("tbody tr").count() == 31
+    page.screenshot(path="runtime/trades.png")
+    choices = page.locator(".tradeGrid .filters button")
+    if choices.count():
+        choices.first.click()
+        page.get_by_role("button", name="Breakeven", exact=True).click()
+        page.locator(".tradeGrid tr.selected").get_by_text(
+            "Breakeven", exact=True
+        ).wait_for()
+    page.get_by_label("Overlap").select_option("Single")
+    page.get_by_text("Entry comparison", exact=True).wait_for()
     assert not errors, errors
     browser.close()
     print("Browser smoke passed")

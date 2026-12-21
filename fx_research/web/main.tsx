@@ -8,6 +8,7 @@ import {
 } from "lightweight-charts";
 import "./style.css";
 import EngineView, { type Engines } from "./Engines";
+import Trades from "./Trades";
 type Signal = {
   Momentum: number;
   momentum: number;
@@ -57,6 +58,7 @@ const tabs = [
   "Forward record",
   "Data health",
   "Prediction lab",
+  "Entry & exit",
 ];
 const labels = [
   "All instruments",
@@ -148,8 +150,11 @@ function App() {
     [error, fail] = useState(""),
     [f, frame] = useState("H4"),
     [s, pick] = useState("EURUSD"),
-    [tab, go] = useState(() =>
-      new URLSearchParams(location.search).get("view") === "lab" ? 4 : 0,
+    [tab, go] = useState(
+      () =>
+        (({ lab: 4, trades: 5 }) as Record<string, number>)[
+          new URLSearchParams(location.search).get("view") || ""
+        ] ?? 0,
     ),
     [group, choose] = useState(labels[0]),
     [method, setMethod] = useState("Momentum"),
@@ -244,9 +249,11 @@ function App() {
           <div>
             <small>
               LOCAL RESEARCH /{" "}
-              {(tab === 4
-                ? cur.engines?.versions?.join(" + ") || "Experimental"
-                : data.version
+              {(tab === 5
+                ? "Execution research"
+                : tab === 4
+                  ? cur.engines?.versions?.join(" + ") || "Experimental"
+                  : data.version
               ).toUpperCase()}
             </small>
             <h1>{tabs[tab]}</h1>
@@ -266,26 +273,29 @@ function App() {
             ))}
           </div>
         </div>
-        <div className="status">
-          <span>
-            <strong>
-              {ready.length} / {keys.length}
-            </strong>{" "}
-            baseline eligible
-          </span>
-          <span>
-            Cutoff <strong>{stamp(cur.cutoff)} UTC</strong>
-          </span>
-          <span>
-            Run{" "}
-            <strong>
-              {(tab === 4
-                ? Object.values(cur.engines?.core || {})[0]?.origin
-                : cur.kind) || "Pending"}
-            </strong>
-          </span>
-          <span>Gross research · before costs</span>
-        </div>
+        {tab !== 5 && (
+          <div className="status">
+            <span>
+              <strong>
+                {ready.length} / {keys.length}
+              </strong>{" "}
+              baseline eligible
+            </span>
+            <span>
+              Cutoff <strong>{stamp(cur.cutoff)} UTC</strong>
+            </span>
+            <span>
+              Run{" "}
+              <strong>
+                {(tab === 4
+                  ? Object.values(cur.engines?.core || {})[0]?.origin
+                  : cur.kind) || "Pending"}
+              </strong>
+            </span>
+            <span>Gross research · before costs</span>
+          </div>
+        )}
+        {tab === 5 && <Trades key={f} frame={f} keys={keys} />}
         {tab === 0 && (
           <>
             <section className="ribbon">
