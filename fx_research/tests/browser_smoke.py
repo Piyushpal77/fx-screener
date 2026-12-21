@@ -95,6 +95,27 @@ with sync_playwright() as p:
     page.locator(".receipt").wait_for(timeout=8000)
     page.set_viewport_size({"width": 390, "height": 850})
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    study = page.request.get("http://127.0.0.1:8765/api/validation").json()
+    if study["state"] == "Published":
+        page.get_by_role("button", name="Validation", exact=True).click()
+        page.get_by_text("Independent holdout", exact=True).wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width": 1440, "height": 940})
+        table = page.locator(".validation table").first
+        assert table.locator("tbody tr").count() == len(
+            [r for r in study["rows"] if r["frame"] == "H4"]
+        )
+        table.get_by_role("button", name="Crosses · Shortlist").click()
+        assert page.locator(".validation table").nth(2).locator("tbody tr").count() == 8
+        page.screenshot(path="runtime/validation.png")
+        page.get_by_role("button", name="Prospective", exact=True).click()
+        page.locator(".validation summary").click()
+        assert study["key"][:12] in page.locator(".validation summary").inner_text()
+        page.get_by_text("D1 · Medium swing").click()
+        page.get_by_text("Independent holdout", exact=True).wait_for()
+        assert table.locator("tbody tr").count() == len(
+            [r for r in study["rows"] if r["frame"] == "D1"]
+        )
     assert not errors, errors
     browser.close()
     print("Browser smoke passed")

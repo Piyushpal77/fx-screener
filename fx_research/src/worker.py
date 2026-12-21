@@ -79,7 +79,7 @@ def launch_lab():
     # A read-only ledger consumer. Never wait on network or replay in the capture loop.
     with (ROOT / "lab.log").open("a", encoding="utf8") as output:
         return subprocess.Popen(
-            [sys.executable, "-m", "src.lab", "--live", "--refresh"],
+            [sys.executable, "-m", "src.hourly"],
             cwd=os.path.dirname(os.path.dirname(__file__)),
             stdout=output,
             stderr=subprocess.STDOUT,

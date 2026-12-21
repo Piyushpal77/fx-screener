@@ -416,6 +416,33 @@ select {
 footer {
   padding: 20px 0;
 }
+.validation {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.validation .overview {
+  margin: 0;
+}
+.validation .signals {
+  grid-template-columns: 1fr;
+}
+.validation .overview .warn {
+  color: #efbe70;
+}
+.validation summary {
+  cursor: pointer;
+  color: #55dfc1;
+}
+@media (max-width: 1390px) {
+  header nav {
+    gap: 2px;
+  }
+  header nav button {
+    padding-inline: 8px;
+  }
+}
 .overview,
 .dual,
 .tools,

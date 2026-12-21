@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Plot from "./Plot";
+import Validation from "./Validation";
 import "./style.css";
 import EngineView, { type Engines } from "./Engines";
 import Trades from "./Trades";
@@ -66,6 +67,7 @@ const tabs = [
   "Prediction lab",
   "Entry & exit",
   "Evidence",
+  "Validation",
 ];
 const views = [
   "centre",
@@ -75,6 +77,7 @@ const views = [
   "lab",
   "trades",
   "evidence",
+  "validation",
 ];
 const labels = [
   "All instruments",
@@ -242,12 +245,14 @@ function App() {
           <div>
             <small>
               LOCAL RESEARCH /{" "}
-              {(tab === 5
-                ? "Execution research"
-                : tab === 4 ||
-                    (model !== "baseline" && (tab === 0 || tab === 6))
-                  ? cur.engines?.versions?.join(" + ") || "Experimental"
-                  : data.version
+              {(tab === 7
+                ? "Frozen core · gross only"
+                : tab === 5
+                  ? "Execution research"
+                  : tab === 4 ||
+                      (model !== "baseline" && (tab === 0 || tab === 6))
+                    ? cur.engines?.versions?.join(" + ") || "Experimental"
+                    : data.version
               ).toUpperCase()}
             </small>
             <h1>{tabs[tab]}</h1>
@@ -268,7 +273,8 @@ function App() {
             ))}
           </div>
         </div>
-        {tab !== 5 && (
+        {tab === 7 && <Validation frame={f} key={f} />}
+        {tab !== 5 && tab !== 7 && (
           <div className="status">
             <span>
               <strong>

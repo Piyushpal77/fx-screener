@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 7
+# FX Research · Release 1 through Milestone 8
+
+[Validation](http://127.0.0.1:8765/?view=validation) compares frozen core entries with eight benchmarks and monitors post-registration outcomes. **The July–November 2026 holdout has been used.** Preserve runtime/validation alongside the ledger, lab and price archives. See [registration, results and limits](docs/MILESTONE_8.md).
 
 Start with the [command centre](http://127.0.0.1:8765/) or open [Evidence](http://127.0.0.1:8765/?view=evidence) to inspect archived decisions, candles and outcomes. See the [workspace guide](docs/MILESTONE_7.md).
 

@@ -248,6 +248,25 @@ def chart(s: str, frame: str, cutoff: int | None = None):
     ]
 
 
+@app.get("/api/validation")
+def validation_report():
+    from .validation import verify
+
+    lock = cached("validation/freeze.json", None)
+    if not lock:
+        return {"state": "Unregistered"}
+    try:
+        verify(lock)
+    except ValueError:
+        raise HTTPException(409, "Registration or source mismatch") from None
+    result = cached("validation/latest.json", None)
+    if not result:
+        return {"state": "Registered", "key": lock["key"]}
+    if lock["key"] != result["key"]:
+        raise HTTPException(409, "Result mismatch")
+    return {"state": "Published", **result}
+
+
 @app.get("/api/lab")
 def lab_index():
     return lab_report.index()
