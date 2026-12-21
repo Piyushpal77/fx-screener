@@ -30,6 +30,18 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/horizons")
+def horizons():
+    batch = cached("horizons/latest.json", {})
+    replay = cached("horizons/replay.json", {})
+    return {
+        "batch": batch,
+        "stale": batch.get("cutoff") != latest("H4", int(time.time()) - 90),
+        "replay": replay if replay.get("engine") == batch.get("engine") else {},
+        "forward": cached("horizons/forward.json", {}),
+    }
+
+
 @app.get("/api/health")
 def health():
     return {"version": VERSION, "ready": (ROOT / "ledger.sqlite").exists()}

@@ -43,6 +43,13 @@ def run(db, frames, refresh=True):
             logging.getLogger(__name__).exception(
                 "Experiment failed for %s. Baseline preserved.", f
             )
+    if refresh and "H4" in frames:
+        try:
+            from .horizon import build
+
+            build(db)
+        except Exception:
+            logging.getLogger(__name__).exception("H4 forecast experiment unavailable")
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():

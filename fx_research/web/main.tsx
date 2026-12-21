@@ -5,6 +5,7 @@ import Validation from "./Validation";
 import Integrity from "./Integrity";
 import "./style.css";
 import EngineView, { type Engines } from "./Engines";
+import Horizons from "./Horizons";
 import Trades from "./Trades";
 import Evidence, { delta, models, ModelPicker, type Model } from "./Evidence";
 type Signal = {
@@ -772,6 +773,7 @@ function App() {
             </section>
           </>
         )}
+        {tab === 4 && f === "H4" && <Horizons />}
         {tab === 4 && (
           <EngineView
             sources={data.sources}

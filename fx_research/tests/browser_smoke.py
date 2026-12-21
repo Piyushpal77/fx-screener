@@ -43,6 +43,19 @@ with sync_playwright() as p:
     page.get_by_role("button", name="H4 · Short swing").click()
     page.get_by_role("button", name="Prediction lab", exact=True).click()
     page.get_by_text("Independent forecasts", exact=True).wait_for()
+    study = page.request.get("http://127.0.0.1:8765/api/horizons").json()
+    if study["batch"].get("rows"):
+        panel = page.locator(".horizons")
+        for n in (30, 12, 6):
+            panel.get_by_role("button", name=f"{n} bars", exact=True).click()
+            assert panel.locator("tbody tr").count() == sum(
+                r["bars"] == n for r in study["batch"]["rows"]
+            )
+        panel.get_by_text("Forward results", exact=True).click()
+        panel.get_by_text("Historical replay", exact=True).click()
+        page.set_viewport_size({"width": 390, "height": 850})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width": 1440, "height": 940})
     assert page.locator(".experiment .scroll tbody tr").count() == 33
     page.locator(".experiment .scroll tbody button").first.click()
     page.locator(".engineDetail summary").first.click(timeout=8000)

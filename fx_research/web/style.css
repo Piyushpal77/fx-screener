@@ -685,3 +685,17 @@ a {
     font-size: 12px;
   }
 }
+.horizons {
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.horizons .scroll {
+  max-height: 280px;
+}
+.horizons p {
+  margin: 8px 0;
+}
+.horizons small {
+  line-height: 1.6;
+  margin-left: 8px;
+}

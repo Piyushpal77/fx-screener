@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 9
+# FX Research · Release 1 through Milestone 10
+
+[H4 forecast paths](http://127.0.0.1:8765/?view=lab) compares direction, movement size and entry timing across three horizons. See [experiment design and replay results](docs/MILESTONE_10.md).
 
 [Verified D1](http://127.0.0.1:8765/?view=diagnostics&daily=1) shows independent New York close candles, exclusions and a CSV export for 28 G8 pairs. [Verification rules, coverage and source limitations](docs/VERIFIED_D1.md) explain why this dataset remains research-only.
 
