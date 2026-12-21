@@ -1,0 +1,49 @@
+# FX Research · Release 1
+
+[Open the local terminal](http://127.0.0.1:8765/) after starting both processes. This is a research baseline with no order placement or position sizing. Both legacy screeners and their databases are independent.
+
+## Windows setup
+
+Run in the fx_research directory using PowerShell with uv, Python 3.14 and Node 24 available.
+
+```powershell
+uv sync --locked
+npm.cmd --prefix web ci
+npm.cmd --prefix web run build
+.venv/Scripts/python.exe -m src.feed
+.venv/Scripts/python.exe -m src.worker --cache
+.venv/Scripts/python.exe -m src.research
+.\scripts\start.ps1
+```
+
+The feed command bootstraps the maximum available daily history and requests two years of hourly history. Run full imports with the worker stopped. A startup snapshot is a reference view only. The worker runs independently of the browser. Run `./scripts/stop.ps1` to stop the two local processes before switching branches. Start them again after login with `./scripts/start.ps1`. The start command is safe to repeat while running. Check runtime/*.err.log for issues. This release needs local disk storage, outbound access to Yahoo Finance and FRED, and port 8765 free on loopback.
+
+## What the terminal measures
+
+- **Command centre** shows short and medium swing directions from six-bar price momentum. The displayed move is the six-bar change divided by the arithmetic mean of 14 true ranges. The G8 strip is the signed average of those moves over all seven crosses per currency. Missing crosses suppress the affected strip values. The independent currency benchmark uses percentage changes. Forecast alignment is descriptive.
+- **Selection** ranks the absolute move, breaking ties by symbol. The experimental threshold requires at least one ATR of movement and agreement with the moving average. Hybrid keeps up to five qualifying instruments. These are reference rules, without calibrated probabilities or optimised thresholds.
+- **Benchmarks** compares random direction (stable hash), 60-bar historical directional frequency, six-bar momentum, 5 versus 20 bar mean, six-bar currency basket differential, reversion toward the 20-bar mean, a close beyond the previous 20-bar range and a one-bar change greater than the preceding ATR. A flat call abstains. Gross change is the signed percentage change from the reference close, without fills, costs or compounding. The last column uses the same symbols and times for each comparison with momentum. Samples overlap. The development report excludes observations and outcomes from 1 July 2026 onwards. It does not certify a strategy.
+- **Forward record** separates on-time, reconstructed and missed cycles. The startup snapshot is unscored. A new prospective run must finish within 15 minutes of the scheduled close. A late recovery can reconstruct price-only rules from the available historical bars. Those bars may reflect subsequent vendor revisions. Reconstructions never contribute to prospective accuracy. Economic observations are receipt-stamped separately. Only the latest reported observation of each of DFF, DGS10, CPIAUCSL and UNRATE is sampled, without backfilling earlier releases or feeding the core forecasts.
+- **Data health** lists all 33 instruments, their usable depth and current eligibility. No futures, synthetic data or stale forecasts are substituted. Gold, silver, Brent and copper remain disabled until reliable spot OHLC feeds are verified.
+
+## Time conventions and limits
+
+H4 uses four distinct consecutive hourly Yahoo candles in UTC bins. Daily candles close at the next provider-local midnight (London for the current FX feeds). Weekday scheduling skips the incomplete final Friday H4 bin. A 90-second delay precedes the fetch. Health is evaluated against the expected cutoff. Weekday scheduling does not model every local holiday or the INR session. Unavailable candles can reduce coverage.
+
+Baseline checkpoints count completed observations (H4 at 1, 3, 6, 12, 18, 30 bars and D1 at 1, 3, 5, 10, 15, 20 bars). These counts can span longer than nominal trading days across missing bars and short sessions. The terminal labels them as bars. No trade-level target, stop or simulated fill outcomes are claimed in this release.
+
+## Operations and evidence
+
+SQLite uses WAL and a single operational writer. The forecast payload includes each benchmark and selection membership. The cycle records the exact versioned Parquet paths. Keep the referenced files alongside the database. Checkpoints are separate inserts. The worker creates a dated SQLite backup on the first capture of a day. To create another backup with the worker stopped run `.venv/Scripts/python.exe -m src.worker --backup`. To restore, stop both processes, preserve the entire current runtime folder, and use a clean runtime directory with the backup copied as ledger.sqlite, the saved bars directory and the matching latest.json. Never reuse stale WAL or SHM files. Rebuild the study and restart. Keep backups of the whole runtime folder on separate storage.
+
+Run `.venv/Scripts/python.exe -m src.research` independently. A low-priority process reads a fixed input manifest, writes one verified unit per pair and timeframe and publishes the summary only at the end. Rerunning with the same manifest resumes completed units. Another manifest starts a new study. Research does not write to the forecast ledger. Source data, experiments, logs and backups are Git-ignored. Monitor disk usage as immutable snapshots accumulate.
+
+```powershell
+.venv/Scripts/python.exe -m pytest -q
+.venv/Scripts/ruff.exe check src tests
+.venv/Scripts/python.exe tests/browser_smoke.py
+```
+
+The browser test uses installed Chrome and a running terminal with EUR/USD candles. It checks chart pixels, horizon switching, selection and the 33 instrument rows. Unit tests use isolated data. Set FX_HOME to an isolated absolute directory when running a separate test instance.
+
+[TradingView Lightweight Charts](https://www.tradingview.com/) provides chart rendering under Apache License 2.0. See the installed package LICENSE. Market prices come from Yahoo via yfinance. Macro observations come from FRED. Review data source terms before redistributing any data.
