@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 10
+# FX Research · Release 1 through Milestone 11
+
+[Adaptive H4 forecasts](http://127.0.0.1:8765/?view=lab&model=adaptive) compares Milestones 10 and 11 on shared calls and tracks forward outcomes. See [model and replay results](docs/MILESTONE_11.md).
 
 [H4 forecast paths](http://127.0.0.1:8765/?view=lab) compares direction, movement size and entry timing across three horizons. See [experiment design and replay results](docs/MILESTONE_10.md).
 

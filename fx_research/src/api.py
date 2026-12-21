@@ -31,14 +31,15 @@ def cached(name, default):
 
 
 @app.get("/api/horizons")
-def horizons():
-    batch = cached("horizons/latest.json", {})
-    replay = cached("horizons/replay.json", {})
+def horizons(adaptive: bool = False):
+    folder = "adaptive" if adaptive else "horizons"
+    batch = cached(folder + "/latest.json", {})
+    replay = cached(folder + "/replay.json", {})
     return {
         "batch": batch,
         "stale": batch.get("cutoff") != latest("H4", int(time.time()) - 90),
         "replay": replay if replay.get("engine") == batch.get("engine") else {},
-        "forward": cached("horizons/forward.json", {}),
+        "forward": cached(folder + "/forward.json", {}),
     }
 
 

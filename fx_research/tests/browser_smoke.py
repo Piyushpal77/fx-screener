@@ -53,6 +53,17 @@ with sync_playwright() as p:
             )
         panel.get_by_text("Forward results", exact=True).click()
         panel.get_by_text("Historical replay", exact=True).click()
+        adaptive = page.request.get(
+            "http://127.0.0.1:8765/api/horizons?adaptive=true"
+        ).json()
+        if adaptive["batch"].get("rows"):
+            page.get_by_text("M11 · Adaptive forecasts", exact=True).click()
+            panel.get_by_text("Adaptive H4 forecasts", exact=True).wait_for()
+            panel.get_by_text("12 bars", exact=True).click()
+            panel.get_by_text("Earlier replay", exact=True).click()
+            if adaptive["replay"].get("earlier", {}).get("12"):
+                panel.get_by_text("prior 360 bars", exact=False).wait_for()
+            panel.get_by_text("Forward results", exact=True).click()
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

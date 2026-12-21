@@ -33,7 +33,7 @@ def entries(close, d):
     return np.column_stack(values)
 
 
-def forecast(state, c, atr, i, n, valid):
+def forecast(state, c, atr, i, n, valid, variant=None):
     if not valid[i]:
         return None
     # Every training label has matured by i. No overlap between selected paths.
@@ -110,6 +110,8 @@ def forecast(state, c, atr, i, n, valid):
         )
         if best["mean"] > 0:
             row["entry"] = best["mode"]
+    if variant:
+        return variant.adjust(row, paths, state, c, atr, i, n, valid)
     return row
 
 
@@ -180,20 +182,30 @@ def summarize(data):
         "count": len(df),
         "cycles": int(df.cycle.nunique()),
         "calls": int(df.call.sum()),
+        "shared": int(df.shared_old.count()) if "shared_old" in df else 0,
         "pairs": int(df["core"].count()) if "core" in df else 0,
     }
 
 
-def settle(b):
+def settings(variant):
+    return (
+        (variant.HOME, variant.ENGINE, variant.evaluate)
+        if variant
+        else (HOME, ENGINE, score)
+    )
+
+
+def settle(b, variant=None):
+    home, engine, evaluate = settings(variant)
     records = {n: [] for n in STEPS}
-    with sqlite3.connect(HOME / "results.sqlite") as db:
+    with sqlite3.connect(home / "results.sqlite") as db:
         db.execute(
             "create table if not exists results(engine text, cutoff integer,symbol text,n integer,payload text, primary key(engine,cutoff,symbol,n))"
         )
         done = set(
-            db.execute("select cutoff,symbol,n from results where engine=?", (ENGINE,))
+            db.execute("select cutoff,symbol,n from results where engine=?", (engine,))
         )
-        for file in HOME.glob(ENGINE + "-*.json"):
+        for file in home.glob(engine + "-*.json"):
             batch = json.loads(file.read_text())
             if batch["origin"] != "prospective":
                 continue
@@ -213,11 +225,11 @@ def settle(b):
                 ]:
                     continue
                 # Retain the original ATR and pre-signal momentum even after provider revisions.
-                result = score(r, f.Close.to_numpy(), [r["atr"]], 0, n, r["core"])
+                result = evaluate(r, f.Close.to_numpy(), [r["atr"]], 0, n, r["core"])
                 db.execute(
                     "insert or ignore into results values(?,?,?,?,?)",
                     (
-                        ENGINE,
+                        engine,
                         t,
                         s,
                         n,
@@ -225,13 +237,14 @@ def settle(b):
                     ),
                 )
         for t, n, payload in db.execute(
-            "select cutoff,n,payload from results where engine=?", (ENGINE,)
+            "select cutoff,n,payload from results where engine=?", (engine,)
         ):
             records[n].append({"cycle": t, **json.loads(payload)})
-    atomic(HOME / "forward.json", {str(n): summarize(v) for n, v in records.items()})
+    atomic(home / "forward.json", {str(n): summarize(v) for n, v in records.items()})
 
 
-def build(db, replay=False):
+def build(db, replay=False, variant=None):
+    home, engine, evaluate = settings(variant)
     cycle = db.execute(
         "select cutoff,kind,snapshot from cycles where frame='H4' and version=? order by cutoff desc limit 1",
         (VERSION,),
@@ -249,6 +262,7 @@ def build(db, replay=False):
     b = {s: x.loc[:cutoff] for s, x in b.items()}
     rows = []
     stats = {n: [] for n in STEPS}
+    earlier = {n: [] for n in STEPS}
     for s, bars in b.items():
         if bars.empty or bars.index[-1] != cutoff:
             continue
@@ -261,7 +275,7 @@ def build(db, replay=False):
             i = len(c) - 1
             if good[i]:
                 eligible[i] = True
-                r = forecast(z, c, atr, i, n, eligible)
+                r = forecast(z, c, atr, i, n, eligible, variant)
                 if r:
                     rows.append(
                         {
@@ -272,15 +286,18 @@ def build(db, replay=False):
                         }
                     )
             if replay:
-                for j in range(i - n, max(20, i - n - 360), -n):
+                for j in range(i - n, max(20, i - n - (720 if variant else 360)), -n):
                     if not eligible[j]:
                         continue
-                    r = forecast(z, c, atr, j, n, eligible)
+                    r = forecast(z, c, atr, j, n, eligible, variant)
                     if r:
-                        stats[n].append(
+                        target = stats if i - j <= 360 else earlier
+                        target[n].append(
                             {
                                 "cycle": bars.index[j],
-                                **score(r, c, atr, j, n, x.at[bars.index[j], "score"]),
+                                **evaluate(
+                                    r, c, atr, j, n, x.at[bars.index[j], "score"]
+                                ),
                             }
                         )
     issued = int(time.time())
@@ -289,28 +306,29 @@ def build(db, replay=False):
         if kind == "prospective" and 0 <= issued - t <= 900 and not replay
         else "snapshot"
     )
-    HOME.mkdir(exist_ok=True, parents=True)
+    home.mkdir(exist_ok=True, parents=True)
     if replay:
         atomic(
-            HOME / "replay.json",
+            home / "replay.json",
             {
                 "cutoff": t,
-                "engine": ENGINE,
+                "engine": engine,
                 "scores": {str(n): summarize(v) for n, v in stats.items()},
+                "earlier": {str(n): summarize(v) for n, v in earlier.items()},
             },
         )
     report = {
         "cutoff": t,
         "issued": issued,
         "origin": mode,
-        "engine": ENGINE,
+        "engine": engine,
         "rows": rows,
     }
-    path = HOME / f"{ENGINE}-{t}.json"
+    path = home / f"{engine}-{t}.json"
     if not path.exists():
         atomic(path, report)
-    atomic(HOME / "latest.json", json.loads(path.read_text()))
-    settle(b)
+    atomic(home / "latest.json", json.loads(path.read_text()))
+    settle(b, variant)
 
 
 if __name__ == "__main__":

@@ -21,23 +21,42 @@ type Report = {
   batch: { rows?: Row[]; origin: string; cutoff: number };
   stale: boolean;
   forward: Stats;
-  replay: { scores?: Stats; cutoff: number };
+  replay: { scores?: Stats; earlier?: Stats; cutoff: number };
 };
 const pct = (v?: number) => (v == null ? "—" : (v * 100).toFixed(1) + "%");
 const fmt = (v?: number) => (v == null ? "—" : v.toFixed(2));
 const utc = (ts: number) =>
   new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 export default function Horizons() {
+  const [adaptive, choose] = useState(
+    new URLSearchParams(location.search).get("model") === "adaptive",
+  );
+  return (
+    <>
+      <div className="filters">
+        <button className={!adaptive ? "on" : ""} onClick={() => choose(false)}>
+          M10 · Historical paths
+        </button>
+        <button className={adaptive ? "on" : ""} onClick={() => choose(true)}>
+          M11 · Adaptive forecasts
+        </button>
+      </div>
+      <Paths key={String(adaptive)} adaptive={adaptive} />
+    </>
+  );
+}
+function Paths({ adaptive }: { adaptive: boolean }) {
   const [report, set] = useState<Report>(),
     [n, step] = useState(6),
     [symbol, select] = useState(""),
     [forward, mode] = useState(false),
+    [early, prior] = useState(false),
     [failed, fail] = useState(false);
   useEffect(() => {
     let live = true;
     async function refresh() {
       try {
-        const r = await fetch("/api/horizons");
+        const r = await fetch("/api/horizons?adaptive=" + adaptive);
         if (!r.ok) throw Error();
         const data = await r.json();
         if (live) {
@@ -54,7 +73,7 @@ export default function Horizons() {
       live = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [adaptive]);
   if (failed || !report?.batch.rows)
     return (
       <section className="pad">
@@ -71,13 +90,15 @@ export default function Horizons() {
         a.symbol.localeCompare(b.symbol),
     );
   const current = rows.find((x) => x.symbol === symbol) || rows[0];
-  const score = (forward ? report.forward : replay.scores)?.[n];
+  const score = (
+    forward ? report.forward : early ? replay.earlier : replay.scores
+  )?.[n];
   const price = (r: Row, a: number) =>
     (r.price + a * r.atr).toFixed(r.symbol.endsWith("JPY") ? 3 : 5);
   return (
     <section className="horizons">
       <div className="line pad tools">
-        <h2>H4 forecast paths</h2>
+        <h2>{adaptive ? "Adaptive H4 forecasts" : "H4 forecast paths"}</h2>
         <span className="warn">
           {stale ? "Stale · " : ""}
           {batch.origin} · {utc(batch.cutoff)}
@@ -102,8 +123,8 @@ export default function Horizons() {
               {[
                 "Pair",
                 "Direction",
-                "Up share",
-                "Median close",
+                adaptive ? "Up score" : "Up share",
+                adaptive ? "Estimated close" : "Median close",
                 "Middle 50%",
                 "Size · ATR",
                 "0.5 ATR hits",
@@ -155,9 +176,11 @@ export default function Horizons() {
             {current.symbol} · {current.samples} similar historical paths
           </strong>
           <p>
-            Up share is the fraction that finished higher. Size measures
-            absolute movement. Onset counts only paths reaching 0.5 ATR in the
-            forecast direction at a close.
+            {adaptive
+              ? "The up score blends a trend model with historical outcomes. It is uncalibrated."
+              : "Up share is the fraction that finished higher."}{" "}
+            Size measures absolute movement. Onset counts only paths reaching
+            0.5 ATR in the forecast direction at a close.
           </p>
           {current.methods.map((m) => (
             <p key={m.mode}>
@@ -165,16 +188,40 @@ export default function Horizons() {
             </p>
           ))}
           <small>
-            Immediate uses the next close. Pullback and breakout wait up to
-            three bars for a 0.25 ATR move against or with the forecast, then
-            use the following close. Misses count as zero. Gross research only.
+            {adaptive ? (
+              "Reclaim waits for a 0.25 ATR dip against the call and recovery. Continuation requires a second advance after 0.25 ATR. Both use the following close. Unfilled calls count as zero. Gross research only."
+            ) : (
+              <>
+                Immediate uses the next close. Pullback and breakout wait up to
+                three bars for a 0.25 ATR move against or with the forecast,
+                then use the following close. Misses count as zero. Gross
+                research only.
+              </>
+            )}
           </small>
         </div>
       )}
       <div className="filters">
-        <button className={!forward ? "on" : ""} onClick={() => mode(false)}>
+        <button
+          className={!forward && !early ? "on" : ""}
+          onClick={() => {
+            mode(false);
+            prior(false);
+          }}
+        >
           Historical replay
         </button>
+        {adaptive && (
+          <button
+            className={!forward && early ? "on" : ""}
+            onClick={() => {
+              mode(false);
+              prior(true);
+            }}
+          >
+            Earlier replay
+          </button>
+        )}
         <button className={forward ? "on" : ""} onClick={() => mode(true)}>
           Forward results
         </button>
@@ -187,12 +234,27 @@ export default function Horizons() {
               {score.cycles} closes{" "}
               {forward
                 ? ""
-                : "· development data through " + utc(replay.cutoff)}
+                : early
+                  ? "· prior 360 bars"
+                  : "· development data through " + utc(replay.cutoff)}
             </strong>
             <p>
               Direction {pct(score.hit)} · Momentum {pct(score.momentum)} on the
               same calls
             </p>
+            {adaptive && (
+              <>
+                <p>
+                  Shared calls ({score.shared}) · M11 {pct(score.shared_new)} ·
+                  M10 {pct(score.shared_old)}
+                </p>
+                <p>
+                  Gross ATR per estimate including abstentions · M11{" "}
+                  {fmt(score.new_per_estimate)} · M10{" "}
+                  {fmt(score.old_per_estimate)}
+                </p>
+              </>
+            )}
             <p>
               Matched direction {pct(score.paired)} · Core {pct(score.core)}{" "}
               across {score.pairs} shared calls

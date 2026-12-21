@@ -50,6 +50,12 @@ def run(db, frames, refresh=True):
             build(db)
         except Exception:
             logging.getLogger(__name__).exception("H4 forecast experiment unavailable")
+        try:
+            from . import adaptive
+
+            adaptive.build(db)
+        except Exception:
+            logging.getLogger(__name__).exception("Adaptive H4 experiment unavailable")
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():
