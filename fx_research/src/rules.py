@@ -7,6 +7,7 @@ import pandas as pd
 from .feed import CCY, PAIRS, read
 
 VERSION = "baseline-1"
+HOLDOUT = pd.Timestamp("2026-07-01", tz="UTC")
 NAMES = [
     "Random direction",
     "Historical frequency",

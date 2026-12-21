@@ -7,6 +7,7 @@ import {
   CrosshairMode,
 } from "lightweight-charts";
 import "./style.css";
+import EngineView, { type Engines } from "./Engines";
 type Signal = {
   Momentum: number;
   momentum: number;
@@ -27,6 +28,7 @@ type Row = {
   count: number;
 };
 type Frame = {
+  engines: Engines;
   rows: Record<string, Row>;
   cutoff: number;
   issued: number;
@@ -49,7 +51,13 @@ type Terminal = {
   cycles: any[];
   forward: any[];
 };
-const tabs = ["Command centre", "Benchmarks", "Forward record", "Data health"];
+const tabs = [
+  "Command centre",
+  "Benchmarks",
+  "Forward record",
+  "Data health",
+  "Prediction lab",
+];
 const labels = [
   "All instruments",
   "Top 3",
@@ -140,7 +148,9 @@ function App() {
     [error, fail] = useState(""),
     [f, frame] = useState("H4"),
     [s, pick] = useState("EURUSD"),
-    [tab, go] = useState(0),
+    [tab, go] = useState(() =>
+      new URLSearchParams(location.search).get("view") === "lab" ? 4 : 0,
+    ),
     [group, choose] = useState(labels[0]),
     [method, setMethod] = useState("Momentum"),
     [subset, setSubset] = useState(labels[0]),
@@ -232,7 +242,13 @@ function App() {
         {error && <p className="warn">{error}</p>}
         <div className="line">
           <div>
-            <small>LOCAL RESEARCH / {data.version.toUpperCase()}</small>
+            <small>
+              LOCAL RESEARCH /{" "}
+              {(tab === 4
+                ? cur.engines?.versions?.join(" + ") || "Experimental"
+                : data.version
+              ).toUpperCase()}
+            </small>
             <h1>{tabs[tab]}</h1>
           </div>
           <div className="switch">
@@ -255,13 +271,18 @@ function App() {
             <strong>
               {ready.length} / {keys.length}
             </strong>{" "}
-            eligible
+            baseline eligible
           </span>
           <span>
             Cutoff <strong>{stamp(cur.cutoff)} UTC</strong>
           </span>
           <span>
-            Run <strong>{cur.kind || "Pending"}</strong>
+            Run{" "}
+            <strong>
+              {(tab === 4
+                ? Object.values(cur.engines?.core || {})[0]?.origin
+                : cur.kind) || "Pending"}
+            </strong>
           </span>
           <span>Gross research · before costs</span>
         </div>
@@ -568,6 +589,18 @@ function App() {
             </table>
           </section>
         )}
+        {tab === 4 && (
+          <EngineView
+            sources={data.sources}
+            engines={cur.engines}
+            keys={keys}
+            s={s}
+            pick={pick}
+            subset={subset}
+            change={setSubset}
+            labels={labels}
+          />
+        )}
         <footer>
           Yahoo Finance · Completed candles only · Research baseline ·{" "}
           <a
@@ -575,7 +608,8 @@ function App() {
             target="_blank"
             rel="noreferrer"
           >
-              TradingView Lightweight Charts™ · Copyright (c) 2026 TradingView, Inc.
+            TradingView Lightweight Charts™ · Copyright (c) 2026 TradingView,
+            Inc.
           </a>
         </footer>
       </main>

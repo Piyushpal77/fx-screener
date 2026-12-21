@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from .experiments import report
 from .feed import CCY, ROOT, SYMBOLS, manifest, read
 from .ledger import latest, summary
 from .rules import NAMES, STEPS, VERSION
@@ -91,6 +92,7 @@ def terminal(method: str = "Momentum", group: str = "All instruments"):
                 "kind": current.get("kind"),
                 "issued": current.get("issued"),
                 "strength": strength,
+                "engines": report(db, f, due, group),
             }
         cycles = [
             dict(x)

@@ -27,6 +27,21 @@ with sync_playwright() as p:
         page.get_by_role("button", name=name, exact=True).click()
         assert page.locator("h1").inner_text() == name
     assert page.locator("tbody tr").count() == 33
+    page.get_by_role("button", name="H4 · Short swing").click()
+    page.get_by_role("button", name="Prediction lab").click()
+    page.get_by_text("Independent forecasts", exact=True).wait_for()
+    assert page.locator(".experiment .scroll tbody tr").count() == 33
+    page.locator(".experiment .scroll tbody button").first.click()
+    page.locator(".engineDetail summary").first.click(timeout=8000)
+    page.locator(".engineDetail details").first.get_by_text(
+        "0.25 ATR", exact=True
+    ).wait_for()
+    page.screenshot(path="runtime/engines.png", full_page=True)
+    page.get_by_role("button", name="Top 3", exact=True).click()
+    assert page.locator(".experiment .scroll tbody tr").count() <= 3
+    page.get_by_label("Rank by engine").select_option("macro")
+    page.get_by_role("button", name="All instruments", exact=True).click()
+    assert page.locator(".experiment .scroll tbody tr").count() == 33
     assert not errors, errors
     browser.close()
     print("Browser smoke passed")

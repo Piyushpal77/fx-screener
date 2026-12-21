@@ -1,4 +1,6 @@
-# FX Research · Release 1
+# FX Research · Release 1 and Milestone 5
+
+The [Prediction lab](http://127.0.0.1:8765/?view=lab) compares a multi-factor core with a separate prospective USD macro experiment. See [Milestone 5 rules and limitations](docs/MILESTONE_5.md) for factor definitions, coverage, timing and interpretation.
 
 [Open the local terminal](http://127.0.0.1:8765/) after starting both processes. This is a research baseline with no order placement or position sizing. Both legacy screeners and their databases are independent.
 

@@ -8,10 +8,9 @@ import duckdb
 import pandas as pd
 
 from .feed import ROOT, atomic, manifest
-from .rules import NAMES, STEPS, VERSION, load
+from .rules import HOLDOUT, NAMES, STEPS, VERSION, load
 
 # Fixed before first experiment. Outcomes at or beyond boundary are not queried for scoring.
-HOLDOUT = pd.Timestamp("2026-07-01", tz="UTC")
 
 
 def evaluate(s, f, x):
@@ -19,7 +18,7 @@ def evaluate(s, f, x):
     results = []
     for step in STEPS[f]:
         ret = x.close.shift(-step) / x.close - 1
-        for name in NAMES:
+        for name in NAMES + (["Advanced core"] if "Advanced core" in x else []):
             pnl = (ret * x[name]).where(x[name] != 0).dropna()
             if len(pnl):
                 reference = (
@@ -48,6 +47,8 @@ def evaluate(s, f, x):
 
 
 def main():
+    from .advanced import CORE, features
+
     if os.name == "nt":
         import ctypes
 
@@ -57,7 +58,11 @@ def main():
         raise RuntimeError("Fetch bars first")
     key = hashlib.sha256(
         (
-            "paired-v1" + VERSION + str(HOLDOUT) + json.dumps(log, sort_keys=True)
+            "paired-v1"
+            + CORE
+            + VERSION
+            + str(HOLDOUT)
+            + json.dumps(log, sort_keys=True)
         ).encode()
     ).hexdigest()[:16]
     folder = ROOT / "research" / key
@@ -65,12 +70,18 @@ def main():
     atomic(folder / "inputs.json", log)
     db = duckdb.connect(config={"threads": 1})
     for f in STEPS:
-        _, _, rules = load(log, f)
+        bars, _, rules = load(log, f)
         for s, x in rules.items():
             p = folder / f"{s}-{f}.parquet"
             if p.exists():
                 continue
-            rows = evaluate(s, f, x)
+            dev = x.loc[x.index < HOLDOUT].copy()
+            factors = features(s, bars, dev)
+            if not factors.empty:
+                dev["Advanced core"] = factors.score.where(
+                    factors.score.abs() >= 0.1, 0
+                ).apply(lambda a: int(a > 0) - int(a < 0))
+            rows = evaluate(s, f, dev)
             if not rows:
                 continue
             tmp = p.with_suffix(".tmp")

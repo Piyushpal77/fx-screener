@@ -1,11 +1,13 @@
 """Scheduled capture. Run independently of the HTTP server."""
 
+import json
 import logging
 import os
 import sys
 import time
 from datetime import UTC, datetime
 
+from .experiments import CORE, MACRO, init, process, record
 from .feed import ROOT, atomic, collect, manifest
 from .ledger import backup, connect, latest, update
 from .macro import capture_macro
@@ -30,12 +32,46 @@ def run(db, frames, refresh=True):
         )
     for f in frames:
         bars, _, rules = load(log, f)
+        previous = db.execute(
+            "SELECT max(cutoff) FROM cycles WHERE frame=? AND version=?", (f, VERSION)
+        ).fetchone()[0]
         update(db, f, log, bars, rules)
+        try:
+            process(db, f, bars, rules, previous, preview=not refresh)
+        except Exception:
+            logging.getLogger(__name__).exception(
+                "Experiment failed for %s. Baseline preserved.", f
+            )
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():
         backup(db, dest)
     atomic(ROOT / "heartbeat.json", {"last": int(time.time()), "version": VERSION})
+
+
+def recover_experiments(db):
+    """Only replay archived price inputs. Never create retrospective macro calls."""
+    init(db)
+    for frame in ("H4", "D1"):
+        cycle = db.execute(
+            """SELECT cutoff,snapshot FROM cycles WHERE frame=? AND version=?
+             ORDER BY cutoff DESC LIMIT 1""",
+            (frame, VERSION),
+        ).fetchone()
+        if not cycle:
+            continue
+        cutoff = cycle["cutoff"]
+        missing = db.execute(
+            """SELECT 1 FROM forecasts f WHERE frame=? AND cutoff=? AND version=?
+           AND (SELECT count(*) FROM experiments e WHERE e.forecast=f.id AND engine IN (?,?))<2""",
+            (frame, cutoff, VERSION, CORE, MACRO),
+        ).fetchone()
+        if not missing:
+            continue
+        files = json.loads(cycle["snapshot"])
+        log = {s + "." + frame: {"file": p} for s, p in files.items()}
+        bars, _, rules = load(log, frame)
+        record(db, frame, bars, rules, cutoff, preview=True)
 
 
 def main():
@@ -52,6 +88,10 @@ def main():
     if "--backup" in sys.argv:
         backup(db, ROOT / ("backup-" + str(int(time.time())) + ".sqlite"))
         return
+    try:
+        recover_experiments(db)
+    except Exception:
+        logging.getLogger(__name__).exception("Could not recover archived experiment")
     while True:
         try:
             t = int(time.time()) - 90

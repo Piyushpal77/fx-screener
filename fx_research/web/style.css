@@ -1,6 +1,64 @@
 * {
   box-sizing: border-box;
 }
+.experiment .scroll {
+  max-height: 305px;
+}
+.experiment .grid {
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr));
+}
+.experiment section {
+  overflow: auto;
+}
+.sourceInfo {
+  margin-top: 14px;
+}
+.sourceInfo h2 {
+  padding: 18px 18px 0;
+}
+.experiment .grid > div {
+  min-width: 0;
+}
+.engineDetail summary {
+  padding: 12px 18px;
+  color: #58debf;
+  cursor: pointer;
+}
+.experiment .filters {
+  gap: 6px;
+}
+.experiment .signals {
+  padding-bottom: 2px;
+}
+.experiment .signals b {
+  color: #dce8f4;
+}
+.factorGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(75px, 1fr));
+  gap: 15px;
+  margin: 18px;
+}
+.factorGrid small {
+  text-transform: capitalize;
+  letter-spacing: 0;
+}
+.factorGrid span {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #bbcadb;
+}
+@media (max-width: 1010px) {
+  header nav {
+    gap: 0;
+    font-size: 12px;
+  }
+  nav button {
+    padding: 6px;
+  }
+}
 body {
   color: #e5ecf7;
   font:
