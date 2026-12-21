@@ -30,6 +30,14 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/regime-lab")
+def regime_lab():
+    frozen=cached("regime_lab/frozen.json",{})
+    current=cached("regime_lab/latest.json",{})
+    return {**current,**{k:frozen[k] for k in ("earlier","recent","choices","registered","asof") if k in frozen},
+            "stale":current.get("batch",{}).get("cutoff")!=latest("H4",int(time.time())-90)}
+
+
 @app.get("/api/rotation")
 def rotation():
     batch = cached("rotation/latest.json", {})

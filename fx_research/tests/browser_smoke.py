@@ -106,6 +106,20 @@ with sync_playwright() as p:
             panel.get_by_text("30 bars", exact=True).click()
             panel.get_by_label("Rotation sample").select_option("earlier")
             panel.get_by_label("Rotation sample").select_option("forward")
+        regimes = page.request.get("http://127.0.0.1:8765/api/regime-lab").json()
+        if regimes.get("batch"):
+            page.get_by_text("M15 · Regime lab", exact=True).click()
+            panel = page.locator(".regimeLab")
+            panel.get_by_text("Engine performance by regime", exact=True).wait_for()
+            assert panel.locator("table").first.locator("tbody tr").count() == 6
+            for n in (12, 30, 6):
+                panel.get_by_text(f"{n} bars", exact=True).click()
+                assert panel.locator("table").last.locator("tbody tr").count() == sum(
+                    r["n"] == n for r in regimes["batch"]["rows"]
+                )
+            panel.get_by_label("Market condition").select_option(label="Compression")
+            panel.get_by_label("Comparison period").select_option("earlier")
+            panel.get_by_label("Comparison period").select_option("forward")
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

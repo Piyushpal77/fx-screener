@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 14
+# FX Research · Release 1 through Milestone 15
+
+[Regime lab](http://127.0.0.1:8765/?view=lab&model=regimes) compares engines by market condition and tracks forecasts from fixed earlier choices. See [selection rules and replay results](docs/MILESTONE_15.md).
 
 [Rotation](http://127.0.0.1:8765/?view=lab&model=rotation) shows currency leadership, regime transitions and emerging moves. See [methods and replay results](docs/MILESTONE_14.md).
 

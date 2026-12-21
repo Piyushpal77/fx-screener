@@ -76,6 +76,12 @@ def run(db, frames, refresh=True):
             rotation.build(db)
         except Exception:
             logging.getLogger(__name__).exception("H4 leadership study unavailable")
+        try:
+            from . import regime_lab
+
+            regime_lab.build(db)
+        except Exception:
+            logging.getLogger(__name__).exception("Regime comparison unavailable")
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():
