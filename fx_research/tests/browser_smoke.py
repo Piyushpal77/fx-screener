@@ -139,6 +139,26 @@ with sync_playwright() as p:
         assert page.locator(".audit table tbody tr").count() == 3
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    independent = page.request.get("http://127.0.0.1:8765/api/independent").json()
+    if "rows" in independent:
+        page.goto("http://127.0.0.1:8765/?view=diagnostics&daily=1")
+        page.get_by_label("Verification status").wait_for()
+        page.locator(".audit .chart canvas").first.wait_for()
+        page.locator(".audit .overlay").wait_for(state="hidden")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width": 1440, "height": 940})
+        page.screenshot(path="runtime/independent.png")
+        page.get_by_label("Verification status").select_option("Verified")
+        assert (
+            page.locator(".verifiedLedger tbody tr").count()
+            == independent["rows"]["EURUSD"]["accepted"]
+        )
+        page.get_by_label("Verification status").select_option("Excluded")
+        assert page.locator(".verifiedLedger td.pos").count() == 0
+        export = page.request.get("http://127.0.0.1:8765/api/independent/export")
+        assert (
+            export.ok and len(export.text().splitlines()) == independent["accepted"] + 1
+        )
     assert not errors, errors
     browser.close()
     print("Browser smoke passed")

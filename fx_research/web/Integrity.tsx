@@ -615,6 +615,284 @@ function Audit({
     </>
   );
 }
+import Plot from "./Plot";
+type SourcePair = {
+  accepted: number;
+  complete: number;
+  scheduled: number;
+  median: number;
+  p95: number;
+  ecb: number;
+  hours: number;
+  last: string;
+  fallback: boolean;
+};
+type DataSet = {
+  refresh?: { state: string; attempt: string };
+  version: string;
+  folder: string;
+  accepted: number;
+  covered: number;
+  through: string;
+  last: string;
+  scheduled: number;
+  common: number;
+  plain: number;
+  hours: number;
+  ecb: number;
+  median: number;
+  rows: Record<string, SourcePair>;
+};
+type Audited = {
+  session_date: string;
+  status: string;
+  time: number;
+  hours: number;
+  overlap: number;
+  close: number | null;
+  close_bp: number | null;
+  median_bp: number | null;
+  max_bp: number | null;
+  ohlc_bp: number | null;
+  triangle_bp: number | null;
+  ecb_bp: number | null;
+};
+function Verified({
+  symbol,
+  pick,
+}: {
+  symbol: string;
+  pick: (k: string) => void;
+}) {
+  const { data, failed } = useReport<DataSet>("/api/independent", true);
+  if (failed || !data?.rows)
+    return (
+      <p>{failed ? "Source unavailable" : "Awaiting independent dataset…"}</p>
+    );
+  const s = data.rows[symbol] ? symbol : "EURUSD";
+  const row = data.rows[s];
+  return (
+    <>
+      <section className="overview">
+        <div>
+          <small>Dukascopy bid · H1 rows</small>
+          <b>{data.hours.toLocaleString()}</b>
+          {data.refresh?.state === "Update failed" && (
+            <small className="warn">
+              Update failed {data.refresh.attempt} · showing previous data
+            </small>
+          )}
+        </div>
+        <div>
+          <small>Verified D1 · {Object.keys(data.rows).length} pairs</small>
+          <b>
+            {data.accepted.toLocaleString()} /{" "}
+            {(data.scheduled * Object.keys(data.rows).length).toLocaleString()}
+          </b>
+        </div>
+        <div>
+          <small>All pairs verified</small>
+          <b>
+            {data.common} of {data.scheduled} weekdays
+          </b>
+        </div>
+        <div>
+          <small>Latest accepted session</small>
+          <b>{data.last}</b>
+        </div>
+        <a href={"/api/independent/export?version=" + data.folder}>
+          Download verified CSV ↓
+        </a>
+      </section>
+      <div className="grid">
+        <section>
+          <div className="line pad">
+            <h2>Independent D1 coverage</h2>
+            <small>17:00 New York</small>
+          </div>
+          <div className="scroll">
+            <table>
+              <Header
+                names={[
+                  "Pair",
+                  "Complete",
+                  "Verified",
+                  "Excluded",
+                  "Close gap · bp",
+                  "Last verified",
+                ]}
+              />
+              <tbody>
+                {Object.entries(data.rows)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([key, r]) => (
+                    <tr
+                      key={key}
+                      className={s === key ? "selected" : ""}
+                      onClick={() => pick(key)}
+                    >
+                      <td>
+                        <button onClick={() => pick(key)}>{key}</button>
+                      </td>
+                      <td>{r.complete}</td>
+                      <td>{r.accepted}</td>
+                      <td
+                        className={r.accepted / r.scheduled < 0.9 ? "warn" : ""}
+                      >
+                        {r.scheduled - r.accepted}
+                      </td>
+                      <td>{fmt(r.median, 2)}</td>
+                      <td>{r.last}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Close gap is the median absolute difference from Yahoo at the same
+            hourly boundary. {data.ecb.toLocaleString()} accepted candles also
+            have an ECB intraday reference. Missing dates stay blank.
+          </p>
+        </section>
+        <section>
+          <div className="line pad">
+            <h2>{s} · daily bid</h2>
+            <small>{pct(row.accepted, row.scheduled)} verified</small>
+          </div>
+          <Plot
+            s={s}
+            f="D1"
+            version={data.accepted}
+            dataset={"/api/independent/" + s + "?version=" + data.folder}
+          />
+          <p>
+            {row.hours.toLocaleString()} source hours · {row.ecb} ECB checks ·
+            95th percentile close gap {fmt(row.p95, 2)} bp.{" "}
+            {row.fallback &&
+              "Using archived Yahoo observations after a feed error."}
+          </p>
+          <p>
+            Research only. No changes to the original D1 forecasts or scoring
+            inputs.
+          </p>
+        </section>
+      </div>
+      <DailyLedger key={s + data.folder} symbol={s} folder={data.folder} />
+      <section className="pad">
+        <details>
+          <summary>Price checks and source limits · {data.version}</summary>
+          <p>
+            Each weekday ends at 17:00 America/New_York. It needs 24 reported
+            hours and at least 20 matching Yahoo hours, including the closing
+            hour. Median, maximum and final close gaps cannot exceed 5, 20 and
+            10 basis points respectively. The maximum matched OHLC gap is 35 bp.
+          </p>
+          <p>
+            At least three implied cross rates must be available. The close must
+            be within 12 bp of their median. An available ECB reference must be
+            within 10 bp of the 14:00–15:00 Frankfurt range. Only the first
+            failed check is listed.
+          </p>
+          <p>
+            {data.plain} source archives were downloaded over HTTP. Local
+            checksums detect later changes but cannot authenticate those
+            downloads. Verification refers to price consistency and session
+            coverage. Bid prices exclude trading costs.
+          </p>
+        </details>
+      </section>
+    </>
+  );
+}
+function DailyLedger({ symbol, folder }: { symbol: string; folder: string }) {
+  const { data, failed } = useReport<Audited[]>(
+    "/api/independent/" + symbol + "?version=" + folder,
+  );
+  const [filter, choose] = useState("All dates");
+  if (failed || !data)
+    return (
+      <p>
+        {failed
+          ? "Audit check failed. Reload the published dataset."
+          : "Reading session checks…"}
+      </p>
+    );
+  const rows = data
+    .filter(
+      (x) =>
+        filter === "All dates" ||
+        (filter === "Verified"
+          ? x.status === "Verified"
+          : x.status !== "Verified"),
+    )
+    .reverse();
+  return (
+    <section className="verifiedLedger">
+      <div className="line pad">
+        <h2>
+          {symbol} · {rows.length} sessions
+        </h2>
+        <select
+          aria-label="Verification status"
+          value={filter}
+          onChange={(e) => choose(e.target.value)}
+        >
+          {["All dates", "Verified", "Excluded"].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+      </div>
+      <div className="scroll">
+        <table>
+          <Header
+            names={[
+              "Trading day",
+              "UTC end",
+              "Status",
+              "Hours",
+              "Matched",
+              "Bid close",
+              "Close gap",
+              "Median",
+              "Max close",
+              "Max OHLC",
+              "Cross rate",
+              "ECB outside",
+            ]}
+          />
+          <tbody>
+            {rows.map((a) => (
+              <tr key={a.time}>
+                <td>{a.session_date}</td>
+                <td>{stamp(a.time).slice(-5)}</td>
+                <td className={a.status === "Verified" ? "pos" : "warn"}>
+                  {a.status}
+                </td>
+                <td>{a.hours}</td>
+                <td>{a.overlap}</td>
+                <td>{fmt(a.close, 5)}</td>
+                {[
+                  a.close_bp,
+                  a.median_bp,
+                  a.max_bp,
+                  a.ohlc_bp,
+                  a.triangle_bp,
+                  a.ecb_bp,
+                ].map((v, i) => (
+                  <td key={i}>{fmt(v, 2)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        All differences in basis points. The ECB column shows distance outside
+        the hourly price range. A dash means unavailable.
+      </p>
+    </section>
+  );
+}
 export default function Integrity({
   frame,
   symbol,
@@ -626,6 +904,9 @@ export default function Integrity({
 }) {
   const { data, failed } = useReport<Report>("/api/integrity", true);
   const [results, show] = useState(false);
+  const [verified, view] = useState(
+    () => new URLSearchParams(location.search).get("daily") === "1",
+  );
   if (failed || !data?.rows)
     return (
       <p>
@@ -640,18 +921,38 @@ export default function Integrity({
     <div className="validation audit">
       <div className="line">
         <div className="switch">
-          <button className={!results ? "on" : ""} onClick={() => show(false)}>
+          <button
+            className={!results && !verified ? "on" : ""}
+            onClick={() => {
+              view(false);
+              show(false);
+            }}
+          >
             D1 reconciliation
           </button>
-          <button className={results ? "on" : ""} onClick={() => show(true)}>
+          <button className={verified ? "on" : ""} onClick={() => view(true)}>
+            Verified D1
+          </button>
+          <button
+            className={results && !verified ? "on" : ""}
+            onClick={() => {
+              view(false);
+              show(true);
+            }}
+          >
             Research diagnostics
           </button>
         </div>
         <small>
-          July–November 2026 · exploratory · {results ? frame : "28 pairs"}
+          {verified
+            ? "Independent archive · research only"
+            : "July–November 2026 · exploratory · " +
+              (results ? frame : "28 pairs")}
         </small>
       </div>
-      {results ? (
+      {verified ? (
+        <Verified symbol={symbol} pick={pick} />
+      ) : results ? (
         <Results
           key={frame}
           rows={data.diagnostics.filter((x) => x.frame === frame)}
@@ -659,7 +960,7 @@ export default function Integrity({
       ) : (
         <Audit report={data} symbol={symbol} pick={pick} />
       )}
-      {results && frame === "D1" && (
+      {!verified && results && frame === "D1" && (
         <p className="warn">
           Original D1 timing is under review. These results are provisional.
         </p>

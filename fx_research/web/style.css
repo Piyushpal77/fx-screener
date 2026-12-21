@@ -109,9 +109,13 @@
 .experiment .signals b {
   color: #dce8f4;
 }
+.engineDetail {
+  min-width: 0;
+  overflow-x: auto;
+}
 .factorGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(75px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   gap: 15px;
   margin: 18px;
 }
@@ -363,6 +367,7 @@ td button {
 }
 .chart {
   height: 280px;
+  overflow: hidden;
   position: relative;
   margin: 0 10px;
 }

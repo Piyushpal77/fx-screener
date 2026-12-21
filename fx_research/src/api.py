@@ -9,6 +9,7 @@ import duckdb
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import evidence, integrity, lab_report
@@ -246,6 +247,65 @@ def chart(s: str, frame: str, cutoff: int | None = None):
         {"time": int(t.timestamp()), "open": o, "high": h, "low": l, "close": c}
         for t, o, h, l, c in data.itertuples()
     ]
+
+
+@app.get("/api/independent")
+def independent_report():
+    report = cached("independent/published.json", None)
+    if not report:
+        return {"state": "Pending"}
+    return {
+        "refresh": cached("independent/refresh.json", {}),
+        **{k: v for k, v in report.items() if k != "hashes"},
+    }
+
+
+def daily_file(name, version):
+    from .validation import hash_file
+
+    report = cached("independent/published.json", {})
+    if name not in report.get("hashes", {}):
+        raise HTTPException(404)
+    if version and version != report["folder"]:
+        raise HTTPException(409, "Dataset updated")
+    root = (ROOT / "independent" / "runs").resolve()
+    path = (root / report["folder"] / name).resolve()
+    if (
+        not path.is_relative_to(root)
+        or not path.is_file()
+        or hash_file(path) != report["hashes"][name]
+    ):
+        raise HTTPException(409, "Dataset integrity check failed")
+    return path
+
+
+@app.get("/api/independent/export")
+def export_daily(version: str = ""):
+    return FileResponse(
+        daily_file("verified-daily.csv", version),
+        media_type="text/csv",
+        filename="ny-bid-verified.csv",
+    )
+
+
+@app.get("/api/independent/{symbol}")
+def sessions_by_symbol(symbol: str, version: str = ""):
+    if symbol not in integrity.PAIRS[:-1]:
+        raise HTTPException(404)
+    path = daily_file(symbol + ".audit.parquet", version)
+    with duckdb.connect(config={"threads": 1}) as db:
+        res = db.execute(
+            """select strftime(day,'%Y-%m-%d') as session_date, epoch(ts) as time,
+        status,hours,overlap,close_bp,median_bp,max_bp,ohlc_bp,triangle_bp,ecb_bp,paths,
+        case when status='Verified' then Open end as open,
+        case when status='Verified' then High end as high,
+        case when status='Verified' then Low end as low,
+        case when status='Verified' then Close end as close
+        from read_parquet(?) order by day""",
+            [str(path)],
+        )
+        keys = [field[0] for field in res.description]
+        return [dict(zip(keys, row, strict=True)) for row in res.fetchall()]
 
 
 @app.get("/api/integrity")

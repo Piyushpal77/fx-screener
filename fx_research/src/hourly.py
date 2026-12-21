@@ -1,6 +1,6 @@
 """Isolated hourly research process. Never initiate an independent test here."""
 
-from . import integrity, lab, validation
+from . import daily_refresh, integrity, lab, validation
 
 
 def run():
@@ -9,6 +9,7 @@ def run():
         validation.main("monitor")
     if (integrity.STORE / "audit.json").is_file():
         integrity.refresh()
+    daily_refresh.run()
 
 
 if __name__ == "__main__":

@@ -10,11 +10,13 @@ export default function Plot({
   f,
   version,
   archived = false,
+  dataset,
 }: {
   s: string;
   f: string;
   version: number;
   archived?: boolean;
+  dataset?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const [msg, set] = useState("Loading candles…");
@@ -44,7 +46,10 @@ export default function Plot({
       priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
     });
     set("Loading candles…");
-    fetch("/api/chart/" + s + "/" + f + (archived ? "?cutoff=" + version : ""))
+    fetch(
+      dataset ||
+        "/api/chart/" + s + "/" + f + (archived ? "?cutoff=" + version : ""),
+    )
       .then((r) => r.json())
       .then((d) => {
         if (live) {
@@ -56,7 +61,13 @@ export default function Plot({
             );
             return;
           }
-          candles.setData(d);
+          candles.setData(
+            dataset
+              ? d.map((v: { status: string; time: number }) =>
+                  v.status === "Verified" ? v : { time: v.time },
+                )
+              : d,
+          );
           chart
             .timeScale()
             .setVisibleLogicalRange({ from: d.length - 74, to: d.length + 3 });
@@ -70,7 +81,7 @@ export default function Plot({
       live = false;
       chart.remove();
     };
-  }, [s, f, version, archived]);
+  }, [s, f, version, archived, dataset]);
   return (
     <div className="chart">
       <div style={{ height: "100%", width: "100%" }} ref={el} />
