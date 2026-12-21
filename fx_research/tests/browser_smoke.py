@@ -64,6 +64,14 @@ with sync_playwright() as p:
             if adaptive["replay"].get("earlier", {}).get("12"):
                 panel.get_by_text("prior 360 bars", exact=False).wait_for()
             panel.get_by_text("Forward results", exact=True).click()
+        trial = page.request.get("http://127.0.0.1:8765/api/trial12").json()
+        if trial["report"].get("start"):
+            page.get_by_text("M12 · Forward study", exact=True).click()
+            page.get_by_text("12-bar prospective entry study", exact=True).wait_for()
+            assert page.locator(".trial table").count() == 2
+            assert page.locator(".trial table").last.locator(
+                "tbody tr"
+            ).count() == 2 + 2 * len(trial["development"].get("windows", {}))
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

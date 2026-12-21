@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Trial from "./Trial";
 type Row = {
   symbol: string;
   bars: number;
@@ -28,20 +29,37 @@ const fmt = (v?: number) => (v == null ? "—" : v.toFixed(2));
 const utc = (ts: number) =>
   new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 export default function Horizons() {
-  const [adaptive, choose] = useState(
-    new URLSearchParams(location.search).get("model") === "adaptive",
+  const [model, choose] = useState(
+    new URLSearchParams(location.search).get("model"),
   );
+  const adaptive = model === "adaptive";
   return (
     <>
       <div className="filters">
-        <button className={!adaptive ? "on" : ""} onClick={() => choose(false)}>
+        <button
+          className={!adaptive && model !== "trial" ? "on" : ""}
+          onClick={() => choose(null)}
+        >
           M10 · Historical paths
         </button>
-        <button className={adaptive ? "on" : ""} onClick={() => choose(true)}>
+        <button
+          className={adaptive ? "on" : ""}
+          onClick={() => choose("adaptive")}
+        >
           M11 · Adaptive forecasts
         </button>
+        <button
+          className={model === "trial" ? "on" : ""}
+          onClick={() => choose("trial")}
+        >
+          M12 · Forward study
+        </button>
       </div>
-      <Paths key={String(adaptive)} adaptive={adaptive} />
+      {model === "trial" ? (
+        <Trial />
+      ) : (
+        <Paths key={String(adaptive)} adaptive={adaptive} />
+      )}
     </>
   );
 }

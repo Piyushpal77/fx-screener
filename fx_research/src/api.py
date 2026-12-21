@@ -30,6 +30,16 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/trial12")
+def trial12():
+    report = cached("trial12/report.json", {})
+    return {
+        "report": report,
+        "development": cached("trial12/development.json", {}),
+        "stale": report.get("asof") != latest("H4", int(time.time()) - 90),
+    }
+
+
 @app.get("/api/horizons")
 def horizons(adaptive: bool = False):
     folder = "adaptive" if adaptive else "horizons"

@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 11
+# FX Research · Release 1 through Milestone 12
+
+[Forward study](http://127.0.0.1:8765/?view=lab&model=trial) tracks the 12-bar entry comparison and medium-term direction filter. See [registration and results](docs/MILESTONE_12.md).
 
 [Adaptive H4 forecasts](http://127.0.0.1:8765/?view=lab&model=adaptive) compares Milestones 10 and 11 on shared calls and tracks forward outcomes. See [model and replay results](docs/MILESTONE_11.md).
 
