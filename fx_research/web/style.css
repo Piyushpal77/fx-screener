@@ -416,6 +416,71 @@ select {
 footer {
   padding: 20px 0;
 }
+.d1note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #251f19;
+  color: #efbe70;
+  padding: 6px 14px;
+  margin: 14px 0;
+  border-left: 3px solid #efbe70;
+  font-size: 13px;
+}
+.d1note button {
+  color: inherit;
+}
+.audit .track {
+  min-width: 70px;
+}
+.audit .track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 100%;
+  background: #95a8bc;
+}
+.audit .signals > div {
+  gap: 12px;
+}
+.audit .overview b.warn {
+  color: #efbe70;
+}
+.audit .switch {
+  display: flex;
+  flex-wrap: wrap;
+}
+.audit .switch button {
+  font-size: 13px;
+}
+@media (max-width: 1520px) {
+  header nav {
+    gap: 1px;
+  }
+  header nav button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 1180px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 10px;
+    gap: 10px;
+  }
+  header nav {
+    order: 3;
+    overflow: auto;
+    width: 100%;
+  }
+  header nav button {
+    white-space: nowrap;
+  }
+}
 .validation {
   display: grid;
   gap: 16px;

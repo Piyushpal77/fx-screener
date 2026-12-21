@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 8
+# FX Research · Release 1 through Milestone 9
+
+[Diagnostics](http://127.0.0.1:8765/?view=diagnostics) compares D1 prices with complete hourly reconstructions, checks intraday prices against ECB references and explores concentration and expired entries. **Daily results and cross-horizon alignment remain provisional.** See [Milestone 9 findings and operations](docs/MILESTONE_9.md).
 
 [Validation](http://127.0.0.1:8765/?view=validation) compares frozen core entries with eight benchmarks and monitors post-registration outcomes. **The July–November 2026 holdout has been used.** Preserve runtime/validation alongside the ledger, lab and price archives. See [registration, results and limits](docs/MILESTONE_8.md).
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Plot from "./Plot";
 import Validation from "./Validation";
+import Integrity from "./Integrity";
 import "./style.css";
 import EngineView, { type Engines } from "./Engines";
 import Trades from "./Trades";
@@ -68,6 +69,7 @@ const tabs = [
   "Entry & exit",
   "Evidence",
   "Validation",
+  "Diagnostics",
 ];
 const views = [
   "centre",
@@ -78,6 +80,7 @@ const views = [
   "trades",
   "evidence",
   "validation",
+  "diagnostics",
 ];
 const labels = [
   "All instruments",
@@ -245,14 +248,16 @@ function App() {
           <div>
             <small>
               LOCAL RESEARCH /{" "}
-              {(tab === 7
-                ? "Frozen core · gross only"
-                : tab === 5
-                  ? "Execution research"
-                  : tab === 4 ||
-                      (model !== "baseline" && (tab === 0 || tab === 6))
-                    ? cur.engines?.versions?.join(" + ") || "Experimental"
-                    : data.version
+              {(tab === 8
+                ? "Data integrity · research only"
+                : tab === 7
+                  ? "Frozen core · gross only"
+                  : tab === 5
+                    ? "Execution research"
+                    : tab === 4 ||
+                        (model !== "baseline" && (tab === 0 || tab === 6))
+                      ? cur.engines?.versions?.join(" + ") || "Experimental"
+                      : data.version
               ).toUpperCase()}
             </small>
             <h1>{tabs[tab]}</h1>
@@ -273,8 +278,18 @@ function App() {
             ))}
           </div>
         </div>
+        {tab !== 8 && (f === "D1" || tab === 0) && (
+          <div className="d1note">
+            <span>
+              D1 close timing is under review. Treat daily results and alignment
+              as provisional.
+            </span>
+            <button onClick={() => go(8)}>Inspect D1 data →</button>
+          </div>
+        )}
+        {tab === 8 && <Integrity symbol={s} pick={pick} frame={f} />}
         {tab === 7 && <Validation frame={f} key={f} />}
-        {tab !== 5 && tab !== 7 && (
+        {tab < 5 || tab === 6 ? (
           <div className="status">
             <span>
               <strong>
@@ -296,7 +311,7 @@ function App() {
             </span>
             <span>Gross research · before costs</span>
           </div>
-        )}
+        ) : null}
         {tab === 6 && (
           <Evidence
             key={f}

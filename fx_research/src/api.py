@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import evidence, lab_report
+from . import evidence, integrity, lab_report
 from .advanced import CORE, MACRO
 from .experiments import report
 from .feed import CCY, ROOT, SYMBOLS, manifest, read
@@ -246,6 +246,38 @@ def chart(s: str, frame: str, cutoff: int | None = None):
         {"time": int(t.timestamp()), "open": o, "high": h, "low": l, "close": c}
         for t, o, h, l, c in data.itertuples()
     ]
+
+
+@app.get("/api/integrity")
+def integrity_report():
+    report = cached("integrity/audit.json", None)
+    if not report:
+        return {"state": "Awaiting audit"}
+    lock = cached("validation/freeze.json", {})
+    if report["key"] != lock.get("key") or report["version"] != integrity.VERSION:
+        raise HTTPException(409, "Audit version mismatch")
+    return {**report, "shadow": cached("integrity/shadow.json", {})}
+
+
+@app.get("/api/integrity/{symbol}")
+def daily_records(symbol: str, session: str = "UTC"):
+    report = integrity_report()
+    if symbol not in report.get("rows", {}) or session not in integrity.SESSIONS:
+        raise HTTPException(400, "Unknown instrument or session")
+    base = (ROOT / "integrity").resolve()
+    path = (base / report["folder"] / f"{symbol}-{session}.parquet").resolve()
+    if not path.is_relative_to(base) or not path.is_file():
+        raise HTTPException(404, "No audit records")
+    with duckdb.connect(config={"threads": 1}) as db:
+        res = db.execute(
+            """select strftime(day,'%Y-%m-%d') as trading_day,epoch(start) as begins,
+            epoch(ts) as ends,epoch(assigned) as assigned,hours,expected,complete,
+            Open,High,Low,Close,providerOpen,providerHigh,providerLow,providerClose,atr
+            from read_parquet(?) order by day desc""",
+            [str(path)],
+        )
+        keys = [field[0] for field in res.description]
+        return [dict(zip(keys, row, strict=True)) for row in res.fetchall()]
 
 
 @app.get("/api/validation")

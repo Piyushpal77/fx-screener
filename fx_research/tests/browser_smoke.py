@@ -116,6 +116,29 @@ with sync_playwright() as p:
         assert table.locator("tbody tr").count() == len(
             [r for r in study["rows"] if r["frame"] == "D1"]
         )
+    audit = page.request.get("http://127.0.0.1:8765/api/integrity").json()
+    if "rows" in audit:
+        page.get_by_role("button", name="Diagnostics", exact=True).click()
+        page.get_by_label("Audit instrument").select_option("EURUSD")
+        page.get_by_label("Session boundary").select_option("UTC")
+        page.get_by_label("Session filter").select_option("Withheld")
+        page.locator(".audit td.warn").first.wait_for()
+        page.get_by_label("Session boundary").select_option("New York")
+        page.locator(".audit .grid").last.locator("tbody button").first.wait_for()
+        page.get_by_label("Session boundary").select_option("UTC")
+        page.locator(".audit .grid").last.locator("tbody button").first.wait_for()
+        page.screenshot(path="runtime/integrity.png")
+        page.get_by_role("button", name="Research diagnostics", exact=True).click()
+        page.get_by_role("button", name="H4 · Short swing").click()
+        page.get_by_label("Diagnostic sample").select_option(
+            label="Crosses · Shortlist"
+        )
+        page.get_by_role("button", name="Currency", exact=True).click()
+        assert page.locator(".audit table tbody tr").count() == 7
+        page.get_by_role("button", name="Rolling", exact=True).click()
+        assert page.locator(".audit table tbody tr").count() == 3
+        page.set_viewport_size({"width": 390, "height": 850})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors, errors
     browser.close()
     print("Browser smoke passed")
