@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Trial from "./Trial";
 import Opportunities from "./Opportunities";
+import Rotation from "./Rotation";
 type Row = {
   symbol: string;
   bars: number;
@@ -39,7 +40,10 @@ export default function Horizons() {
       <div className="filters">
         <button
           className={
-            !adaptive && model !== "trial" && model !== "opportunities"
+            !adaptive &&
+            model !== "trial" &&
+            model !== "opportunities" &&
+            model !== "rotation"
               ? "on"
               : ""
           }
@@ -65,8 +69,16 @@ export default function Horizons() {
         >
           M13 · Opportunities
         </button>
+        <button
+          className={model === "rotation" ? "on" : ""}
+          onClick={() => choose("rotation")}
+        >
+          M14 · Rotation
+        </button>
       </div>
-      {model === "opportunities" ? (
+      {model === "rotation" ? (
+        <Rotation />
+      ) : model === "opportunities" ? (
         <Opportunities />
       ) : model === "trial" ? (
         <Trial />

@@ -70,6 +70,12 @@ def run(db, frames, refresh=True):
             opportunity.build(db)
         except Exception:
             logging.getLogger(__name__).exception("H4 opportunity study unavailable")
+        try:
+            from . import rotation
+
+            rotation.build(db)
+        except Exception:
+            logging.getLogger(__name__).exception("H4 leadership study unavailable")
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():

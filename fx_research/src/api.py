@@ -30,6 +30,18 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/rotation")
+def rotation():
+    batch = cached("rotation/latest.json", {})
+    replay = cached("rotation/replay.json", {})
+    return {
+        "batch": batch,
+        "stale": batch.get("cutoff") != latest("H4", int(time.time()) - 90),
+        "replay": replay if replay.get("engine") == batch.get("engine") else {},
+        "forward": cached("rotation/forward.json", {}),
+    }
+
+
 @app.get("/api/opportunities")
 def opportunities():
     batch = cached("opportunities/latest.json", {})

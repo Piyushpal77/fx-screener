@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 13
+# FX Research · Release 1 through Milestone 14
+
+[Rotation](http://127.0.0.1:8765/?view=lab&model=rotation) shows currency leadership, regime transitions and emerging moves. See [methods and replay results](docs/MILESTONE_14.md).
 
 [Opportunities](http://127.0.0.1:8765/?view=lab&model=opportunities) compares pre-entry selection and 30-bar direction forecasts. See [methods and replay results](docs/MILESTONE_13.md).
 
