@@ -6,11 +6,13 @@ import time
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import lab_report
+from . import evidence, lab_report
+from .advanced import CORE, MACRO
 from .experiments import report
 from .feed import CCY, ROOT, SYMBOLS, manifest, read
 from .ledger import latest, summary
@@ -52,12 +54,39 @@ def terminal(method: str = "Momentum", group: str = "All instruments"):
             ).fetchall()
             current = dict(cycles[0]) if cycles else {}
             vals = {}
+            previous = {}
             for cycle in reversed(cycles):
+                if (
+                    cycle["cutoff"] != due
+                    and db.execute(
+                        "SELECT 1 FROM sqlite_master WHERE name='experiments'"
+                    ).fetchone()
+                ):
+                    for prior in db.execute(
+                        """SELECT f.symbol,e.engine,e.payload FROM experiments e
+                            JOIN forecasts f ON e.forecast=f.id WHERE f.frame=? AND f.version=?
+                            AND f.cutoff=? AND e.payload IS NOT NULL AND e.engine IN (?,?)""",
+                        (f, VERSION, cycle["cutoff"], CORE, MACRO),
+                    ):
+                        item = json.loads(prior["payload"])
+                        previous.setdefault(prior["symbol"], {})[
+                            "core" if prior["engine"] == CORE else "macro"
+                        ] = {
+                            "direction": item["direction"],
+                            "groups": item["groups"],
+                            "rank": item["rank"],
+                        }
                 for r in db.execute(
                     "select * from forecasts where cutoff=? and frame=? and version=?",
                     (cycle["cutoff"], f, VERSION),
                 ):
                     payload = json.loads(r["payload"])
+                    if cycle["cutoff"] != due:
+                        previous.setdefault(r["symbol"], {})["baseline"] = {
+                            "direction": payload["Momentum"],
+                            "groups": payload.get("groups", []),
+                            "rank": payload.get("rank"),
+                        }
                     payload["previous"] = vals.get(r["symbol"], {}).get("Momentum")
                     payload["kind"] = r["kind"]
                     payload["time"] = r["cutoff"]
@@ -88,10 +117,16 @@ def terminal(method: str = "Momentum", group: str = "All instruments"):
                 if len(parts) == 7:
                     strength[c] = sum(parts) / 7
             frames[f] = {
+                "previous": previous,
+                "prior": cycles[1]["cutoff"]
+                if len(cycles) > 1 and current.get("cutoff") == due
+                else None,
                 "rows": rows,
                 "cutoff": due,
-                "kind": current.get("kind"),
-                "issued": current.get("issued"),
+                "kind": current.get("kind") if current.get("cutoff") == due else None,
+                "issued": current.get("issued")
+                if current.get("cutoff") == due
+                else None,
                 "strength": strength,
                 "engines": report(db, f, due, group),
             }
@@ -126,15 +161,87 @@ def terminal(method: str = "Momentum", group: str = "All instruments"):
         db.close()
 
 
+@app.get("/api/evidence/{symbol}/{frame}")
+def inspect_records(
+    symbol: str,
+    frame: str,
+    step: int = 1,
+    engine: str = "baseline",
+    before: int | None = None,
+    local: bool = False,
+):
+    if (
+        symbol not in SYMBOLS
+        or frame not in STEPS
+        or step not in STEPS[frame]
+        or engine not in ("baseline", "core", "macro")
+    ):
+        raise HTTPException(400, "Invalid evidence query")
+    if not health()["ready"]:
+        raise HTTPException(503, "Waiting for ledger")
+    db = sqlite3.connect((ROOT / "ledger.sqlite").as_uri() + "?mode=ro", uri=True)
+    db.row_factory = sqlite3.Row
+    try:
+        db.execute("BEGIN")
+        if not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='experiments'"
+        ).fetchone():
+            raise HTTPException(503, "Waiting for engine schema")
+        return {
+            **evidence.archive(db, symbol, frame, before),
+            "metrics": evidence.metrics(
+                db, frame, step, engine, symbol if local else None
+            ),
+            "version": VERSION,
+            "coreVersion": CORE,
+            "macroVersion": MACRO,
+        }
+    finally:
+        db.close()
+
+
 @app.get("/api/chart/{s}/{frame}")
-def chart(s: str, frame: str):
+def chart(s: str, frame: str, cutoff: int | None = None):
     if s not in SYMBOLS or frame not in STEPS:
         raise HTTPException(404)
-    info = manifest().get(s + "." + frame, {})
+    if cutoff is None:
+        info = manifest().get(s + "." + frame, {})
+    else:
+        source = sqlite3.connect(
+            (ROOT / "ledger.sqlite").as_uri() + "?mode=ro", uri=True
+        )
+        try:
+            record = source.execute(
+                """SELECT c.snapshot,f.payload FROM cycles c
+              JOIN forecasts f USING(frame,cutoff,version)
+              WHERE f.symbol=? AND f.frame=? AND f.cutoff=? AND f.version=?""",
+                (s, frame, cutoff, VERSION),
+            ).fetchone()
+        finally:
+            source.close()
+        if not record:
+            return []
+        path = (ROOT / json.loads(record[0]).get(s, "")).resolve()
+        if (
+            not path.is_relative_to((ROOT / "bars").resolve())
+            or path.suffix != ".parquet"
+            or not path.is_file()
+        ):
+            return []
+        info = {"file": str(path)}
     if not info.get("file"):
         return []
     with duckdb.connect(config={"threads": 1}) as db:
-        data = read(db, info).tail(180)
+        data = read(db, info)
+        if cutoff is not None:
+            data = data.loc[: pd.Timestamp(cutoff, unit="s", tz="UTC")]
+            if (
+                data.empty
+                or data.index[-1].timestamp() != cutoff
+                or data.Close.iloc[-1] != json.loads(record[1])["close"]
+            ):
+                return []
+        data = data.tail(180)
     return [
         {"time": int(t.timestamp()), "open": o, "high": h, "low": l, "close": c}
         for t, o, h, l, c in data.itertuples()

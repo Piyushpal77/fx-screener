@@ -3,6 +3,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", headless=True)
     page = browser.new_page(viewport={"width": 1440, "height": 940})
+    page.set_default_timeout(8000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto("http://127.0.0.1:8765/")
@@ -20,6 +21,12 @@ with sync_playwright() as p:
         timeout=8000,
     )
     page.screenshot(path="runtime/terminal.png", full_page=True)
+    assert page.locator(".dual > div").count() == 2
+    page.get_by_label("Forecast engine").select_option("core")
+    page.get_by_text("Core watchlist", exact=True).wait_for()
+    page.get_by_label("Forecast engine").select_option("baseline")
+    page.get_by_role("button", name="Changed", exact=True).click()
+    assert page.locator("tbody tr").count() == page.locator("tbody tr .warn").count()
     page.get_by_text("Top 3", exact=True).first.click()
     assert page.locator("tbody tr").count() <= 3
     page.get_by_text("D1 · Medium swing").click()
@@ -27,8 +34,14 @@ with sync_playwright() as p:
         page.get_by_role("button", name=name, exact=True).click()
         assert page.locator("h1").inner_text() == name
     assert page.locator("tbody tr").count() == 33
+    page.get_by_role("button", name="Issues only").click()
+    assert page.locator("tbody tr").count() == page.locator("tbody tr .warn").count()
+    page.get_by_role("button", name="Gold", exact=False).first.click()
+    page.get_by_text("No verified spot candles", exact=True).wait_for(timeout=5000)
+    page.get_by_label("Find instrument").fill("EUR/USD")
+    page.locator(".grid tbody button").first.click()
     page.get_by_role("button", name="H4 · Short swing").click()
-    page.get_by_role("button", name="Prediction lab").click()
+    page.get_by_role("button", name="Prediction lab", exact=True).click()
     page.get_by_text("Independent forecasts", exact=True).wait_for()
     assert page.locator(".experiment .scroll tbody tr").count() == 33
     page.locator(".experiment .scroll tbody button").first.click()
@@ -43,6 +56,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="All instruments", exact=True).click()
     assert page.locator(".experiment .scroll tbody tr").count() == 33
     page.get_by_role("button", name="Entry & exit", exact=True).click()
+    page.get_by_label("Instrument", exact=True).select_option("EURUSD")
     page.get_by_text("Entry comparison", exact=True).wait_for()
     assert page.locator(".tradeGrid section").first.locator("tbody tr").count() == 31
     page.screenshot(path="runtime/trades.png")
@@ -55,6 +69,32 @@ with sync_playwright() as p:
         ).wait_for()
     page.get_by_label("Overlap").select_option("Single")
     page.get_by_text("Entry comparison", exact=True).wait_for()
+    page.get_by_role("button", name="Evidence", exact=True).click()
+    page.locator(".receipt code").wait_for(timeout=8000)
+    assert page.get_by_label("Inspect instrument").input_value() == "EURUSD"
+    expected = page.request.get("http://127.0.0.1:8765/api/evidence/EURUSD/H4").json()
+    assert page.locator(".receipt code").inner_text() == expected["records"][0]["input"]
+    assert (
+        page.locator(".evidence .grid section").first.locator("tbody tr").count() == 10
+    )
+    page.locator(".receipt canvas").first.wait_for()
+    page.locator(".receipt .overlay").wait_for(state="hidden")
+    page.screenshot(path="runtime/evidence.png", full_page=True)
+    history = page.locator(".evidence .grid section").last.locator("tbody button")
+    if history.count() > 1:
+        history.nth(1).click()
+        assert (
+            page.locator(".receipt code").inner_text()
+            == expected["records"][1]["input"]
+        )
+        history.first.click()
+    page.get_by_label("Evidence universe").select_option("pair")
+    page.get_by_label("Forecast engine").select_option("core")
+    page.locator(".evidence .engineDetail").wait_for(timeout=8000)
+    page.get_by_label("Forecast engine").select_option("macro")
+    page.locator(".receipt").wait_for(timeout=8000)
+    page.set_viewport_size({"width": 390, "height": 850})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors, errors
     browser.close()
     print("Browser smoke passed")

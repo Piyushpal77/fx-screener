@@ -63,7 +63,7 @@ const signal = (x?: Call | null) =>
   ) : (
     <span className="dim">—</span>
   );
-function Detail({ entry, title }: { entry?: Entry; title: string }) {
+export function Detail({ entry, title }: { entry?: Entry; title: string }) {
   const x = entry?.data;
   const p = x?.path;
   return (

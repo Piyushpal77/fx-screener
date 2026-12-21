@@ -86,12 +86,15 @@ function Header({ names }: { names: string[] }) {
 export default function Trades({
   frame,
   keys,
+  symbol,
+  pair,
 }: {
+  symbol: string;
+  pair: (x: string) => void;
   frame: string;
   keys: string[];
 }) {
-  const [symbol, pair] = useState("EURUSD"),
-    [phase, period] = useState("Exit test"),
+  const [phase, period] = useState("Exit test"),
     [target, ratio] = useState(2),
     [policy, mode] = useState("All");
   const [variant, select] = useState(0),
@@ -182,6 +185,7 @@ export default function Trades({
         <label>
           Instrument
           <select
+            aria-label="Instrument"
             value={symbol}
             onChange={(e) => {
               pair(e.target.value);

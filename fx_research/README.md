@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 6
+# FX Research · Release 1 through Milestone 7
+
+Start with the [command centre](http://127.0.0.1:8765/) or open [Evidence](http://127.0.0.1:8765/?view=evidence) to inspect archived decisions, candles and outcomes. See the [workspace guide](docs/MILESTONE_7.md).
 
 The [Entry & exit lab](http://127.0.0.1:8765/?view=trades) compares simulated gross outcomes independently of forecast checkpoints. After the initial market data import run `.venv/Scripts/python.exe -m src.lab_feed` then `.venv/Scripts/python.exe -m src.lab` to populate the historical workspace. See [Milestone 6 methods and limitations](docs/MILESTONE_6.md).
 

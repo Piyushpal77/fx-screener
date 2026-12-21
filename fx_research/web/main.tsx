@@ -1,14 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  createChart,
-  CandlestickSeries,
-  ColorType,
-  CrosshairMode,
-} from "lightweight-charts";
+import Plot from "./Plot";
 import "./style.css";
 import EngineView, { type Engines } from "./Engines";
 import Trades from "./Trades";
+import Evidence, { delta, models, ModelPicker, type Model } from "./Evidence";
 type Signal = {
   Momentum: number;
   momentum: number;
@@ -29,6 +25,16 @@ type Row = {
   count: number;
 };
 type Frame = {
+  previous: Record<
+    string,
+    Partial<
+      Record<
+        Model,
+        { direction: number; groups: string[]; rank: number | null }
+      >
+    >
+  >;
+  prior: number | null;
   engines: Engines;
   rows: Record<string, Row>;
   cutoff: number;
@@ -59,6 +65,16 @@ const tabs = [
   "Data health",
   "Prediction lab",
   "Entry & exit",
+  "Evidence",
+];
+const views = [
+  "centre",
+  "benchmarks",
+  "forward",
+  "health",
+  "lab",
+  "trades",
+  "evidence",
 ];
 const labels = [
   "All instruments",
@@ -86,75 +102,19 @@ function Dir({ n }: { n?: number | null }) {
     </span>
   );
 }
-function Plot({ s, f, version }: { s: string; f: string; version: number }) {
-  const el = useRef<HTMLDivElement>(null);
-  const [msg, set] = useState("Loading candles…");
-  useEffect(() => {
-    let live = true;
-    const chart = createChart(el.current!, {
-      autoSize: true,
-      layout: {
-        background: { type: ColorType.Solid, color: "#111b29" },
-        textColor: "#8d9fb7",
-        fontSize: 11,
-      },
-      timeScale: { timeVisible: f === "H4", borderVisible: false },
-      rightPriceScale: { borderVisible: false },
-      grid: {
-        vertLines: { color: "#192536" },
-        horzLines: { color: "#202d3d" },
-      },
-      crosshair: { mode: CrosshairMode.Normal },
-    });
-    const candles = chart.addSeries(CandlestickSeries, {
-      upColor: "#41d8b2",
-      downColor: "#ff7988",
-      borderVisible: false,
-      wickUpColor: "#41d8b2",
-      wickDownColor: "#ff7988",
-      priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
-    });
-    set("Loading candles…");
-    fetch("/api/chart/" + s + "/" + f)
-      .then((r) => r.json())
-      .then((d) => {
-        if (live) {
-          if (!Array.isArray(d) || !d.length) {
-            set("No verified spot candles");
-            return;
-          }
-          candles.setData(d);
-          chart
-            .timeScale()
-            .setVisibleLogicalRange({ from: d.length - 74, to: d.length + 3 });
-          set("");
-        }
-      })
-      .catch(() => {
-        if (live) set("Chart unavailable");
-      });
-    return () => {
-      live = false;
-      chart.remove();
-    };
-  }, [s, f, version]);
-  return (
-    <div className="chart">
-      <div style={{ height: "100%", width: "100%" }} ref={el} />
-      {msg && <div className="overlay">{msg}</div>}
-    </div>
-  );
-}
 function App() {
+  const [model, setModel] = useState<Model>("baseline"),
+    [before, until] = useState<number>(),
+    [healthOnly, issues] = useState(false);
   const [data, load] = useState<Terminal>(),
     [error, fail] = useState(""),
     [f, frame] = useState("H4"),
     [s, pick] = useState("EURUSD"),
-    [tab, go] = useState(
-      () =>
-        (({ lab: 4, trades: 5 }) as Record<string, number>)[
-          new URLSearchParams(location.search).get("view") || ""
-        ] ?? 0,
+    [tab, navigate] = useState(() =>
+      Math.max(
+        0,
+        views.indexOf(new URLSearchParams(location.search).get("view") || ""),
+      ),
     ),
     [group, choose] = useState(labels[0]),
     [method, setMethod] = useState("Momentum"),
@@ -194,18 +154,51 @@ function App() {
     r = rows[s].data,
     keys = Object.keys(rows),
     ready = keys.filter((k) => rows[k].data);
-  const changed = (x: Signal | null) =>
-    x && x.previous != null && x.previous !== x.Momentum;
+  function go(i: number, t?: number) {
+    navigate(i);
+    until(t);
+    history.replaceState(null, "", "?view=" + views[i]);
+    if (i === 0) {
+      choose(labels[0]);
+      query("");
+    }
+    if (i === 4) setSubset(labels[0]);
+    window.scrollTo(0, 0);
+  }
+  function call(k: string, h = f) {
+    const view = data!.frames[h],
+      base = view.rows[k].data;
+    if (!base) return null;
+    if (model !== "baseline") return view.engines?.[model]?.[k]?.data ?? null;
+    return {
+      direction: base.Momentum,
+      rank: base.rank ?? null,
+      groups: base.groups || [],
+      score: base.momentum,
+    };
+  }
+  const changes = (k: string) => delta(call(k), cur.previous?.[k]?.[model]);
+  const active = keys.filter((k) => call(k));
+  const up = active.filter((k) => call(k)!.direction > 0).length,
+    down = active.filter((k) => call(k)!.direction < 0).length;
+  const conflict = keys.filter(
+    (k) =>
+      (call(k, "H4")?.direction || 0) * (call(k, "D1")?.direction || 0) < 0,
+  );
+  const changeCount = active.filter((k) => changes(k).length).length;
+  const rank = (k: string) => call(k)?.rank ?? 999;
   const filtered = keys
     .filter(
       (k) =>
         k.toUpperCase().includes(search.toUpperCase().replace("/", "")) &&
         (group === labels[0] ||
           (group === "Changed"
-            ? changed(rows[k].data)
-            : rows[k].data?.groups?.includes(group))),
+            ? changes(k).length
+            : group === "Conflict"
+              ? conflict.includes(k)
+              : call(k)?.groups.includes(group))),
     )
-    .sort((a, b) => (rows[a].data?.rank ?? 999) - (rows[b].data?.rank ?? 999));
+    .sort((a, b) => rank(a) - rank(b));
   const fresh = Date.now() / 1000 - data.worker.last < 100;
   const study =
     data.study.rows?.filter((a) => a.frame === f && a.step === step) ?? [];
@@ -251,7 +244,8 @@ function App() {
               LOCAL RESEARCH /{" "}
               {(tab === 5
                 ? "Execution research"
-                : tab === 4
+                : tab === 4 ||
+                    (model !== "baseline" && (tab === 0 || tab === 6))
                   ? cur.engines?.versions?.join(" + ") || "Experimental"
                   : data.version
               ).toUpperCase()}
@@ -265,6 +259,7 @@ function App() {
                 className={k === f ? "on" : ""}
                 onClick={() => {
                   frame(k);
+                  until(undefined);
                   checkpoint(1);
                 }}
               >
@@ -287,7 +282,8 @@ function App() {
             <span>
               Run{" "}
               <strong>
-                {(tab === 4
+                {(tab === 4 ||
+                (model !== "baseline" && (tab === 0 || tab === 6))
                   ? Object.values(cur.engines?.core || {})[0]?.origin
                   : cur.kind) || "Pending"}
               </strong>
@@ -295,9 +291,80 @@ function App() {
             <span>Gross research · before costs</span>
           </div>
         )}
-        {tab === 5 && <Trades key={f} frame={f} keys={keys} />}
+        {tab === 6 && (
+          <Evidence
+            key={f}
+            symbol={s}
+            pick={pick}
+            keys={keys}
+            frame={f}
+            steps={data.steps[f]}
+            model={model}
+            setModel={setModel}
+            before={before}
+            reset={() => until(undefined)}
+            refresh={cur.issued}
+            open={go}
+          />
+        )}
+        {tab === 5 && (
+          <Trades key={f} symbol={s} pair={pick} frame={f} keys={keys} />
+        )}
         {tab === 0 && (
           <>
+            <section className="overview">
+              <ModelPicker value={model} set={setModel} />
+              <div>
+                <small>
+                  {f} breadth · {active.length} eligible
+                </small>
+                <b>
+                  <span className="pos">↗ {up}</span> ·{" "}
+                  <span className="neg">↘ {down}</span> ·{" "}
+                  {active.length - up - down} flat
+                </b>
+                <div className="breadth">
+                  <i
+                    style={{ width: (100 * up) / (active.length || 1) + "%" }}
+                  />
+                  <i
+                    style={{ width: (100 * down) / (active.length || 1) + "%" }}
+                  />
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  query("");
+                  choose("Changed");
+                }}
+              >
+                <small>Direction or selection</small>
+                <b>
+                  {cur.prior && active.some((k) => cur.previous?.[k]?.[model])
+                    ? changeCount
+                    : "—"}{" "}
+                  changed →
+                </b>
+              </button>
+              <button
+                onClick={() => {
+                  query("");
+                  choose("Conflict");
+                }}
+              >
+                <small>H4 vs daily</small>
+                <b>
+                  {active.some((k) => call(k, "H4") && call(k, "D1"))
+                    ? conflict.length
+                    : "—"}{" "}
+                  conflicts →
+                </b>
+              </button>
+              <button onClick={() => go(6)}>
+                <small>Stored decisions</small>
+                <b>{pair(s)} evidence →</b>
+              </button>
+            </section>
             <section className="ribbon">
               <small>
                 G8 STRENGTH
@@ -327,7 +394,7 @@ function App() {
             <div className="grid">
               <section>
                 <div className="line pad">
-                  <h2>Momentum watchlist</h2>
+                  <h2>{models[model]} watchlist</h2>
                   <input
                     aria-label="Find instrument"
                     placeholder="Find pair…"
@@ -336,7 +403,7 @@ function App() {
                   />
                 </div>
                 <div className="filters">
-                  {labels.map((l) => (
+                  {[...labels, "Conflict"].map((l) => (
                     <button
                       key={l}
                       onClick={() => choose(l)}
@@ -355,7 +422,7 @@ function App() {
                           "H4",
                           "Daily",
                           "Alignment",
-                          "Move / ATR",
+                          model === "baseline" ? "Move / ATR" : "Score",
                         ].map((l) => (
                           <th key={l}>{l}</th>
                         ))}
@@ -363,9 +430,9 @@ function App() {
                     </thead>
                     <tbody>
                       {filtered.map((k) => {
-                        const a = data.frames.H4.rows[k].data?.Momentum,
-                          b = data.frames.D1.rows[k].data?.Momentum,
-                          x = rows[k].data;
+                        const a = call(k, "H4")?.direction,
+                          b = call(k, "D1")?.direction,
+                          x = call(k);
                         return (
                           <tr
                             key={k}
@@ -374,7 +441,15 @@ function App() {
                           >
                             <td>
                               <button onClick={() => pick(k)}>
-                                {pair(k)} {changed(x) && "◆"}
+                                {pair(k)}{" "}
+                                {changes(k).length > 0 && (
+                                  <span
+                                    className="warn"
+                                    title={changes(k).join(" · ")}
+                                  >
+                                    ◆
+                                  </span>
+                                )}
                               </button>
                             </td>
                             <td>
@@ -392,7 +467,7 @@ function App() {
                                     ? "Aligned"
                                     : "Conflict"}
                             </td>
-                            <td>{x ? bar(x.momentum) : "—"}</td>
+                            <td>{x ? bar(x.score) : "—"}</td>
                           </tr>
                         );
                       })}
@@ -401,8 +476,12 @@ function App() {
                   {!filtered.length && <p>No matching forecasts this cycle.</p>}
                 </div>
                 <p>
-                  ◆ Direction changed · Ranked by absolute six-bar move / ATR.
-                  Alignment has no weight.
+                  ◆ Direction or membership changed since{" "}
+                  {stamp(cur.prior || 0)} UTC. Ranked by{" "}
+                  {model === "baseline"
+                    ? "absolute six-bar move / ATR"
+                    : "strength"}
+                  . Alignment has no weight.
                 </p>
               </section>
               <section>
@@ -415,7 +494,51 @@ function App() {
                   </h2>
                   <b>{r ? fmt(r.close) : "—"}</b>
                 </div>
+                <div className="filters">
+                  <button onClick={() => go(4)}>Prediction lab →</button>
+                  <button onClick={() => go(5)}>Entry & exit →</button>
+                  <button onClick={() => go(6)}>Decision history →</button>
+                </div>
                 <Plot s={s} f={f} version={rows[s].last} />
+                <div className="dual">
+                  {["H4", "D1"].map((h) => {
+                    const x = call(s, h),
+                      e =
+                        model === "baseline"
+                          ? null
+                          : data.frames[h].engines?.[model]?.[s];
+                    return (
+                      <div key={h}>
+                        <small>
+                          {h} · {stamp(data.frames[h].cutoff)} UTC
+                        </small>
+                        <b>
+                          <Dir n={x?.direction} />{" "}
+                          {x?.rank ? " · #" + x.rank : ""}
+                        </b>
+                        <small>
+                          {x
+                            ? x.groups.join(" / ") || "No selection"
+                            : data.frames[h].rows[s].error ||
+                              e?.reason ||
+                              "No forecast"}
+                        </small>
+                        {e?.data && (
+                          <small>
+                            Move{" "}
+                            {e.data.magnitude == null
+                              ? "—"
+                              : fmt(e.data.magnitude)}{" "}
+                            · 0.5 ATR onset {e.data.path?.onset ?? "—"} bars
+                          </small>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {changes(s).length > 0 && (
+                  <p className="warn">Changed · {changes(s).join(" · ")}</p>
+                )}
                 {r ? (
                   <>
                     <div className="stats">
@@ -432,15 +555,7 @@ function App() {
                         </b>
                       </div>
                     </div>
-                    <p>
-                      Selection · {r.groups?.join(" / ") || "None"}{" "}
-                      {r.previous != null && (
-                        <>
-                          {" "}
-                          · Previous <Dir n={r.previous} />
-                        </>
-                      )}
-                    </p>
+                    <p>Baseline benchmarks · {f}</p>
                     <div className="signals">
                       {data.names.map((n) => (
                         <div key={n}>
@@ -542,7 +657,16 @@ function App() {
                   .filter((a) => a.frame === f)
                   .map((a) => (
                     <tr key={a.cutoff}>
-                      <td>{stamp(a.cutoff)}</td>
+                      <td>
+                        <button
+                          onClick={() => {
+                            setModel("baseline");
+                            go(6, a.cutoff);
+                          }}
+                        >
+                          {stamp(a.cutoff)} ↗
+                        </button>
+                      </td>
                       <td>{stamp(a.issued)}</td>
                       <td>{a.kind}</td>
                       <td>{a.n}</td>
@@ -557,47 +681,75 @@ function App() {
           </section>
         )}
         {tab === 3 && (
-          <section className="pad scroll health">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Instrument",
-                    "Yahoo symbol",
-                    "Bars",
-                    "First UTC",
-                    "Last UTC",
-                    "Status",
-                  ].map((t) => (
-                    <th key={t}>{t}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {keys.map((k) => {
-                  const x = rows[k];
-                  return (
-                    <tr
-                      key={k}
-                      onClick={() => {
-                        pick(k);
-                        go(0);
-                      }}
-                    >
-                      <td>{pair(k)}</td>
-                      <td>{x.source || "—"}</td>
-                      <td>{x.count}</td>
-                      <td>{stamp(x.first)}</td>
-                      <td>{stamp(x.last)}</td>
-                      <td className={x.error ? "warn" : "pos"}>
-                        {x.error || "Available"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
+          <>
+            <section className="line pad bottom">
+              <h2>
+                {keys.length - ready.length} unavailable · {f}
+              </h2>
+              <small>Heartbeat {stamp(data.worker.last)} UTC</small>
+              <button
+                className={healthOnly ? "on" : ""}
+                onClick={() => issues(!healthOnly)}
+              >
+                {healthOnly ? "Show all" : "Issues only"}
+              </button>
+            </section>
+            <section className="pad scroll health">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Instrument",
+                      "Yahoo symbol",
+                      "Bars",
+                      "First UTC",
+                      "Last UTC",
+                      "Status",
+                      "Core",
+                      "USD macro",
+                    ].map((t) => (
+                      <th key={t}>{t}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {keys
+                    .filter((k) => !healthOnly || rows[k].error)
+                    .map((k) => {
+                      const x = rows[k];
+                      return (
+                        <tr
+                          key={k}
+                          onClick={() => {
+                            pick(k);
+                            go(0);
+                          }}
+                        >
+                          <td>
+                            <button>{pair(k)} ↗</button>
+                          </td>
+                          <td>{x.source || "—"}</td>
+                          <td>{x.count}</td>
+                          <td>{stamp(x.first)}</td>
+                          <td>{stamp(x.last)}</td>
+                          <td className={x.error ? "warn" : "pos"}>
+                            {x.error || "Available"}
+                          </td>
+                          {(["core", "macro"] as const).map((m) => {
+                            const item = cur.engines?.[m]?.[k];
+                            return (
+                              <td key={m}>
+                                {item?.data ? "Recorded" : item?.reason || "—"}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </section>
+          </>
         )}
         {tab === 4 && (
           <EngineView
