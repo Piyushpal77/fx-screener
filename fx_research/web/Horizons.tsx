@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Trial from "./Trial";
+import Opportunities from "./Opportunities";
 type Row = {
   symbol: string;
   bars: number;
@@ -37,7 +38,11 @@ export default function Horizons() {
     <>
       <div className="filters">
         <button
-          className={!adaptive && model !== "trial" ? "on" : ""}
+          className={
+            !adaptive && model !== "trial" && model !== "opportunities"
+              ? "on"
+              : ""
+          }
           onClick={() => choose(null)}
         >
           M10 · Historical paths
@@ -54,8 +59,16 @@ export default function Horizons() {
         >
           M12 · Forward study
         </button>
+        <button
+          className={model === "opportunities" ? "on" : ""}
+          onClick={() => choose("opportunities")}
+        >
+          M13 · Opportunities
+        </button>
       </div>
-      {model === "trial" ? (
+      {model === "opportunities" ? (
+        <Opportunities />
+      ) : model === "trial" ? (
         <Trial />
       ) : (
         <Paths key={String(adaptive)} adaptive={adaptive} />

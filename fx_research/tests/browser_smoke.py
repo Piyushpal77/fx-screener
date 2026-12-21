@@ -72,6 +72,22 @@ with sync_playwright() as p:
             assert page.locator(".trial table").last.locator(
                 "tbody tr"
             ).count() == 2 + 2 * len(trial["development"].get("windows", {}))
+        opp = page.request.get("http://127.0.0.1:8765/api/opportunities").json()
+        if opp["batch"].get("rows"):
+            page.get_by_text("M13 · Opportunities", exact=True).click()
+            study = page.locator(".opportunities")
+            study.get_by_text("Pre-entry selection", exact=True).wait_for()
+            for n in (12, 30):
+                study.get_by_text(f"{n} bars", exact=True).click()
+                table = study.locator("table").first
+                assert table.locator("tbody tr").count() == sum(
+                    r["bars"] == n for r in opp["batch"]["rows"]
+                )
+                if table.locator("tbody tr").count():
+                    table.locator("tbody button").last.click()
+                    assert "selected" in table.locator("tbody tr").last.get_attribute(
+                        "class"
+                    )
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

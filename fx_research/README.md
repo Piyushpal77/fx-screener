@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 12
+# FX Research · Release 1 through Milestone 13
+
+[Opportunities](http://127.0.0.1:8765/?view=lab&model=opportunities) compares pre-entry selection and 30-bar direction forecasts. See [methods and replay results](docs/MILESTONE_13.md).
 
 [Forward study](http://127.0.0.1:8765/?view=lab&model=trial) tracks the 12-bar entry comparison and medium-term direction filter. See [registration and results](docs/MILESTONE_12.md).
 
