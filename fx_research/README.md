@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 19
+# FX Research · Release 1 through Milestone 20
+
+[Trend continuation and breakouts](http://127.0.0.1:8765/?view=lab&model=continuation) compares pullback resumptions, range pressure and confirmed breakouts. See [methods and results](docs/MILESTONE_20.md).
 
 [Reversal persistence](http://127.0.0.1:8765/?view=lab&model=persistence) measures sustained reversals, temporary pullbacks and continuation. See [definitions and results](docs/MILESTONE_19.md).
 

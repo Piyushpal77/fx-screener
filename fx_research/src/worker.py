@@ -113,6 +113,12 @@ def run(db, frames, refresh=True):
                         logging.getLogger(__name__).exception(
                             "Reversal persistence unavailable"
                         )
+        try:
+            from . import continuation
+
+            continuation.build(db)
+        except Exception:
+            logging.getLogger(__name__).exception("H4 continuation study unavailable")
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():

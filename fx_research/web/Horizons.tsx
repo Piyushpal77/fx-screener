@@ -7,6 +7,7 @@ import Confidence from "./Confidence";
 import Reversal from "./Reversal";
 import Exits from "./Exits";
 import Persistence from "./Persistence";
+import Continuation from "./Continuation";
 type Row = {
   symbol: string;
   bars: number;
@@ -53,7 +54,8 @@ export default function Horizons() {
             model !== "confidence" &&
             model !== "reversal" &&
             model !== "exits" &&
-            model !== "persistence"
+            model !== "persistence" &&
+            model !== "continuation"
               ? "on"
               : ""
           }
@@ -115,8 +117,16 @@ export default function Horizons() {
         >
           M19 · Persistence
         </button>
+        <button
+          className={model === "continuation" ? "on" : ""}
+          onClick={() => choose("continuation")}
+        >
+          M20 · Breakouts
+        </button>
       </div>
-      {model === "persistence" ? (
+      {model === "continuation" ? (
+        <Continuation />
+      ) : model === "persistence" ? (
         <Persistence />
       ) : model === "exits" ? (
         <Exits />
