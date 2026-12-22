@@ -32,7 +32,15 @@ def cached(name, default):
 
 @app.get("/api/consolidation")
 def consolidation():
+    from .forecast_monitor import status
+
     data = cached("consolidation/latest.json", {})
+    data["operations"] = status(
+        data,
+        cached("forecast_monitor/latest.json", {}),
+        cached("heartbeat.json", {}),
+        int(time.time()),
+    )
     data["stale"] = data.get("batch", {}).get("cutoff") != latest(
         "H4", int(time.time()) - 90
     )

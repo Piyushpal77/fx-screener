@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./unified.css";
+import Monitor, { type Operations } from "./Monitor";
 type Forecast = {
   symbol: string;
   n: number;
@@ -13,6 +14,7 @@ type Forecast = {
 };
 type Results = Record<number, Record<string, Record<string, number>>>;
 type Dashboard = {
+  operations: Operations;
   batch: { origin: string; cutoff: number; rows: Forecast[] };
   pairs: string[];
   cycles: number;
@@ -37,7 +39,7 @@ const horizons = [6, 12, 30];
 export default function Unified() {
   const [data, set] = useState<Dashboard>(),
     [n, horizon] = useState(12),
-    [sample, select] = useState("test"),
+    [sample, select] = useState("forward"),
     [active, filter] = useState(false);
   useEffect(() => {
     let live = true;
@@ -109,6 +111,20 @@ export default function Unified() {
           {data.pairs.length * 3} H4 observations · Research only
         </p>
       </div>
+      <div className="filters">
+        <select
+          aria-label="Forecast horizon"
+          value={n}
+          onChange={(e) => horizon(Number(e.target.value))}
+        >
+          {horizons.map((k) => (
+            <option key={k} value={k}>
+              {k} H4 bars
+            </option>
+          ))}
+        </select>
+      </div>
+      <Monitor ops={data.operations} n={n} />
       <div className="evidenceStrip">
         {[
           ["Prospective cycles", data.cycles],
@@ -129,17 +145,6 @@ export default function Unified() {
           : "No settled prospective evidence. Snapshots are excluded."}
       </div>
       <div className="filters">
-        <select
-          aria-label="Forecast horizon"
-          value={n}
-          onChange={(e) => horizon(Number(e.target.value))}
-        >
-          {horizons.map((k) => (
-            <option key={k} value={k}>
-              {k} H4 bars
-            </option>
-          ))}
-        </select>
         <select
           aria-label="Evidence sample"
           value={sample}
@@ -185,7 +190,7 @@ export default function Unified() {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="evidenceBody">
             {Object.entries(table).map(([k, r]) => (
               <tr key={k}>
                 <td>{k}</td>

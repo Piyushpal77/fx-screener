@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 30
+# FX Research · Release 1 through Milestone 31
+
+[Forecast dashboard](http://127.0.0.1:8765/?view=lab&model=unified) ranks M11 research calls and monitors prospective results. See [ranking and operational checks](docs/MILESTONE_31.md).
 
 [Unified forecast dashboard](http://127.0.0.1:8765/?view=lab&model=unified) compares historical results and separately recorded prospective evidence. See [methods and results](docs/MILESTONE_30.md).
 

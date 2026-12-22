@@ -26,3 +26,48 @@
   width: auto;
   vertical-align: middle;
 }
+.unified .opsBar,
+.unified .rankHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #102333;
+  color: #e1edf6;
+}
+.unified .opsBar span {
+  border-left: 1px solid #52708b;
+  padding-left: 12px;
+  font-size: 13px;
+}
+.unified .rankHead {
+  justify-content: space-between;
+}
+.unified .rankHead h3 {
+  margin: 0;
+}
+.unified .rankHead p {
+  margin-bottom: 0;
+  color: #a8c9db;
+}
+.unified .positiveState {
+  color: #56d8b7;
+}
+.unified .watchState {
+  color: #f2bf75;
+}
+.unified .rolling {
+  min-width: 0;
+  padding: 14px;
+  border-top: 1px solid #31475b;
+}
+.unified .rolling summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.unified .rankTable td:nth-child(8) {
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}

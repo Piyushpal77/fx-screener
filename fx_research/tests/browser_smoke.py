@@ -240,12 +240,21 @@ with sync_playwright() as p:
             .json()
             .get("batch")
         ):
-            page.get_by_text("M30 · Forecast dashboard", exact=True).click()
+            page.get_by_text("M31 · Forecast dashboard", exact=True).click()
             panel = page.locator(".unified")
+            panel.locator(".rolling").wait_for()
+            if panel.get_by_label("Qualifying only").count():
+                panel.get_by_label("Qualifying only").check()
+                assert (
+                    not panel.locator(".rankTable tbody")
+                    .get_by_text("Cost sensitive")
+                    .count()
+                )
+                panel.get_by_label("Qualifying only").uncheck()
             panel.get_by_label("Evidence sample").select_option("forward")
             panel.get_by_label("Forecast horizon").select_option("30")
             panel.get_by_label("Evidence sample").select_option("test")
-            assert panel.locator("table").first.locator("tbody tr").count() == 4
+            assert panel.locator(".evidenceBody tr").count() == 4
             assert panel.locator("table").last.locator("tbody tr").count() == 28
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")

@@ -270,6 +270,12 @@ def main():
             ]
             if frames:
                 run(db, frames)
+            try:
+                from . import forecast_monitor
+
+                forecast_monitor.refresh()
+            except Exception:
+                logging.getLogger(__name__).exception("Forecast monitoring failed")
             atomic(
                 ROOT / "heartbeat.json", {"last": int(time.time()), "version": VERSION}
             )

@@ -58,7 +58,7 @@ export default function Horizons() {
           className={model === "unified" ? "on" : ""}
           onClick={() => choose("unified")}
         >
-          M30 · Forecast dashboard
+          M31 · Forecast dashboard
         </button>
         <button
           className={
