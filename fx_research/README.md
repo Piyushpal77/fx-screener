@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 27
+# FX Research · Release 1 through Milestone 28
+
+[Currency direction](http://127.0.0.1:8765/?view=lab&model=legs) tests currency effects, exhaustion reversals and confirmation from other pairs. See [methods and results](docs/MILESTONE_28.md).
 
 [Forecast reliability](http://127.0.0.1:8765/?view=lab&model=audit) compares M11 and M13 failure modes and experimental entry filters. See [methods and results](docs/MILESTONE_27.md).
 

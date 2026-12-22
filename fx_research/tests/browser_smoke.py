@@ -220,6 +220,14 @@ with sync_playwright() as p:
             panel.get_by_text("6 bars", exact=True).click()
             assert panel.get_by_label("Forecast engine").input_value() == "M11"
             assert panel.locator("table").first.locator("tbody tr").count() == 4
+        if page.request.get("http://127.0.0.1:8765/api/legs").json().get("batch"):
+            page.get_by_text("M28 · Currency direction", exact=True).click()
+            panel = page.locator(".legStudy")
+            panel.get_by_label("Direction cohort").select_option("JPY")
+            panel.get_by_text("Confirmed currency", exact=True).first.wait_for()
+            panel.get_by_label("Direction cohort").select_option("Exhaustion risk")
+            panel.get_by_label("Direction sample").select_option("forward")
+            panel.get_by_text("6 bars", exact=True).click()
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

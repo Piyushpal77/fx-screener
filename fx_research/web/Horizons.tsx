@@ -15,6 +15,7 @@ import Capture from "./Capture";
 import Duration from "./Duration";
 import Cross from "./Cross";
 import Audit from "./Audit";
+import Legs from "./Legs";
 type Row = {
   symbol: string;
   bars: number;
@@ -69,7 +70,8 @@ export default function Horizons() {
             model !== "capture" &&
             model !== "duration" &&
             model !== "cross" &&
-            model !== "audit"
+            model !== "audit" &&
+            model !== "legs"
               ? "on"
               : ""
           }
@@ -179,8 +181,16 @@ export default function Horizons() {
         >
           M27 · Reliability
         </button>
+        <button
+          className={model === "legs" ? "on" : ""}
+          onClick={() => choose("legs")}
+        >
+          M28 · Currency direction
+        </button>
       </div>
-      {model === "audit" ? (
+      {model === "legs" ? (
+        <Legs />
+      ) : model === "audit" ? (
         <Audit />
       ) : model === "cross" ? (
         <Cross />

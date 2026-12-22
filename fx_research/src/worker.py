@@ -96,6 +96,14 @@ def run(db, frames, refresh=True):
                     edge_audit.build(db)
                 except Exception:
                     logging.getLogger(__name__).exception("Forecast audit unavailable")
+                try:
+                    from . import leg_model
+
+                    leg_model.build(db)
+                except Exception:
+                    logging.getLogger(__name__).exception(
+                        "Currency directions unavailable"
+                    )
             try:
                 from . import confidence
 
