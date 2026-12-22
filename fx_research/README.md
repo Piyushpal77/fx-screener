@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 21
+# FX Research · Release 1 through Milestone 22
+
+[Breakout entries](http://127.0.0.1:8765/?view=lab&model=retest) compares immediate and retest entries. See [methods and results](docs/MILESTONE_22.md).
 
 [Setup quality](http://127.0.0.1:8765/?view=lab&model=quality) evaluates pullbacks and breakout persistence. See [methods and results](docs/MILESTONE_21.md).
 

@@ -9,6 +9,7 @@ import Exits from "./Exits";
 import Persistence from "./Persistence";
 import Continuation from "./Continuation";
 import Quality from "./Quality";
+import Retest from "./Retest";
 type Row = {
   symbol: string;
   bars: number;
@@ -57,7 +58,8 @@ export default function Horizons() {
             model !== "exits" &&
             model !== "persistence" &&
             model !== "continuation" &&
-            model !== "quality"
+            model !== "quality" &&
+            model !== "retest"
               ? "on"
               : ""
           }
@@ -131,8 +133,16 @@ export default function Horizons() {
         >
           M21 · Setup quality
         </button>
+        <button
+          className={model === "retest" ? "on" : ""}
+          onClick={() => choose("retest")}
+        >
+          M22 · Retests
+        </button>
       </div>
-      {model === "quality" ? (
+      {model === "retest" ? (
+        <Retest />
+      ) : model === "quality" ? (
         <Quality />
       ) : model === "continuation" ? (
         <Continuation />

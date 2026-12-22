@@ -125,6 +125,15 @@ def run(db, frames, refresh=True):
             quality.build(db)
         except Exception:
             logging.getLogger(__name__).exception("H4 setup quality study unavailable")
+        else:
+            try:
+                from . import retest
+
+                retest.build(db)
+            except Exception:
+                logging.getLogger(__name__).exception(
+                    "Breakout entry study unavailable"
+                )
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():
