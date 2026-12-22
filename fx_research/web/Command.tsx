@@ -10,6 +10,7 @@ import {
 import type { Operations } from "./Monitor";
 import "./command.css";
 import PairHistory from "./PairHistory";
+import CaptureAudit, { type Capture } from "./CaptureAudit";
 
 type Row = {
   symbol: string;
@@ -23,6 +24,7 @@ type Row = {
   calls: Record<string, { net: number; win: number; peak: number }>;
 };
 type Data = {
+  capture: Capture | null;
   batch: { origin: string; rows: Row[]; cutoff: number };
   pairs: string[];
   operations: Operations;
@@ -279,6 +281,7 @@ export default function Command() {
           Rankings paused.
         </p>
       )}
+      <CaptureAudit capture={error ? null : data.capture} />
       <div className="commandGrid">
         <section className="roster">
           <div className="cmdLine">

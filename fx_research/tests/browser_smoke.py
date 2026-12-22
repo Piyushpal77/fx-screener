@@ -22,6 +22,8 @@ with sync_playwright() as p:
     )
     page.screenshot(path="runtime/terminal.png", full_page=True)
     assert page.locator("h1").inner_text() == "Command centre"
+    page.get_by_text("H4 capture audit", exact=True).click()
+    page.get_by_text("Joint tracking began", exact=False).wait_for()
     page.get_by_label("Pin EURUSD", exact=True).click()
     page.get_by_role("button", name="Pinned", exact=True).click()
     page.get_by_label("Inspect EURUSD").click()

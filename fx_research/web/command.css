@@ -1,3 +1,30 @@
+.captureAudit {
+  margin-bottom: 14px;
+  border: 1px solid #273b52;
+  background: #101e2f;
+  border-radius: 8px;
+  color: #b6c8dd;
+  line-height: 1.6;
+}
+.captureAudit summary {
+  cursor: pointer;
+  padding: 10px 14px;
+}
+.captureAudit b {
+  color: #e0edf9;
+}
+.captureAudit p {
+  margin: 0;
+  padding: 0 14px 12px;
+}
+.captureAudit .scroll {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.captureAudit table {
+  white-space: nowrap;
+  width: 100%;
+}
 .pairHistory {
   margin-top: 14px;
 }

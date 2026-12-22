@@ -49,9 +49,15 @@ def consolidation():
 
 @app.get("/api/command")
 def command_centre():
+    from . import capture_audit
     from .command_centre import combine
 
-    return combine(consolidation(), cached("command_centre/latest.json", {}))
+    data = combine(consolidation(), cached("command_centre/latest.json", {}))
+    try:
+        data["capture"] = capture_audit.read(int(time.time()))
+    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError):
+        data["capture"] = None
+    return data
 
 
 @app.get("/api/command/{symbol}/{n}")
