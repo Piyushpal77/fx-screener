@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 16
+# FX Research · Release 1 through Milestone 17
+
+[Exhaustion reversals](http://127.0.0.1:8765/?view=lab&model=reversal) compares entry timing, attainable moves and simulated outcomes. See [methods and results](docs/MILESTONE_17.md).
 
 [Forecast confidence](http://127.0.0.1:8765/?view=lab&model=confidence) compares mean reversion and moving averages across currencies and periods. See [selection rules and results](docs/MILESTONE_16.md).
 
