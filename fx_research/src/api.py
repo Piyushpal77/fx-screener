@@ -30,6 +30,15 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/edge-audit")
+def edge_audit():
+    data = cached("edge_audit/latest.json", {})
+    data["stale"] = data.get("batch", {}).get("cutoff") != latest(
+        "H4", int(time.time()) - 90
+    )
+    return data
+
+
 @app.get("/api/cross")
 def cross_engine():
     data = cached("cross_engine/latest.json", {})

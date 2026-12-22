@@ -89,6 +89,13 @@ def run(db, frames, refresh=True):
                 cross_engine.build(db)
             except Exception:
                 logging.getLogger(__name__).exception("Cross-engine study unavailable")
+            else:
+                try:
+                    from . import edge_audit
+
+                    edge_audit.build(db)
+                except Exception:
+                    logging.getLogger(__name__).exception("Forecast audit unavailable")
             try:
                 from . import confidence
 

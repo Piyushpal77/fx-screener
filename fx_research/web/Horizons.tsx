@@ -14,6 +14,7 @@ import Follow from "./Follow";
 import Capture from "./Capture";
 import Duration from "./Duration";
 import Cross from "./Cross";
+import Audit from "./Audit";
 type Row = {
   symbol: string;
   bars: number;
@@ -67,7 +68,8 @@ export default function Horizons() {
             model !== "followthrough" &&
             model !== "capture" &&
             model !== "duration" &&
-            model !== "cross"
+            model !== "cross" &&
+            model !== "audit"
               ? "on"
               : ""
           }
@@ -171,8 +173,16 @@ export default function Horizons() {
         >
           M26 · Cross-engine
         </button>
+        <button
+          className={model === "audit" ? "on" : ""}
+          onClick={() => choose("audit")}
+        >
+          M27 · Reliability
+        </button>
       </div>
-      {model === "cross" ? (
+      {model === "audit" ? (
+        <Audit />
+      ) : model === "cross" ? (
         <Cross />
       ) : model === "duration" ? (
         <Duration />

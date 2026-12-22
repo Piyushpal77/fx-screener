@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 26
+# FX Research · Release 1 through Milestone 27
+
+[Forecast reliability](http://127.0.0.1:8765/?view=lab&model=audit) compares M11 and M13 failure modes and experimental entry filters. See [methods and results](docs/MILESTONE_27.md).
 
 [Cross-engine comparison](http://127.0.0.1:8765/?view=lab&model=cross) evaluates selection, consensus and abstention under modeled costs. See [methods and results](docs/MILESTONE_26.md).
 

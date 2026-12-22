@@ -211,6 +211,15 @@ with sync_playwright() as p:
             panel.get_by_label("Currency leg").select_option("JPY")
             panel.get_by_text("Agreement", exact=True).first.wait_for()
             panel.get_by_label("Cross sample").select_option("forward")
+        if page.request.get("http://127.0.0.1:8765/api/edge-audit").json().get("batch"):
+            page.get_by_text("M27 · Reliability", exact=True).click()
+            panel = page.locator(".edgeAudit")
+            panel.get_by_label("Forecast engine").select_option("M13 selected")
+            panel.get_by_label("Market regime").select_option("Trend")
+            panel.get_by_label("Audit sample").select_option("forward")
+            panel.get_by_text("6 bars", exact=True).click()
+            assert panel.get_by_label("Forecast engine").input_value() == "M11"
+            assert panel.locator("table").first.locator("tbody tr").count() == 4
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})
