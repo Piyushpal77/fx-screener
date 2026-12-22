@@ -84,6 +84,12 @@ def run(db, frames, refresh=True):
             logging.getLogger(__name__).exception("Regime comparison unavailable")
         else:
             try:
+                from . import cross_engine
+
+                cross_engine.build(db)
+            except Exception:
+                logging.getLogger(__name__).exception("Cross-engine study unavailable")
+            try:
                 from . import confidence
 
                 confidence.build()

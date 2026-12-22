@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 25
+# FX Research · Release 1 through Milestone 26
+
+[Cross-engine comparison](http://127.0.0.1:8765/?view=lab&model=cross) evaluates selection, consensus and abstention under modeled costs. See [methods and results](docs/MILESTONE_26.md).
 
 [Trend duration](http://127.0.0.1:8765/?view=lab&model=duration) evaluates pre-entry persistence, conditional exits and six-bar screening. See [methods and results](docs/MILESTONE_25.md).
 

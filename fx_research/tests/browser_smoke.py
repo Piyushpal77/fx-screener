@@ -204,6 +204,13 @@ with sync_playwright() as p:
             panel.get_by_text("6 bars", exact=True).click()
             panel.get_by_label("Duration sample").select_option("forward")
             assert panel.locator("table").first.locator("tbody tr").count() == 7
+        if page.request.get("http://127.0.0.1:8765/api/cross").json().get("batch"):
+            page.get_by_text("M26 · Cross-engine", exact=True).click()
+            panel = page.locator(".crossStudy")
+            panel.get_by_text("30 bars", exact=True).click()
+            panel.get_by_label("Currency leg").select_option("JPY")
+            panel.get_by_text("Agreement", exact=True).first.wait_for()
+            panel.get_by_label("Cross sample").select_option("forward")
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})
