@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 28
+# FX Research · Release 1 through Milestone 29
+
+[Delayed entry](http://127.0.0.1:8765/?view=lab&model=moves) compares M11 and exhaustion entries after modeled costs. See [methods and results](docs/MILESTONE_29.md).
 
 [Currency direction](http://127.0.0.1:8765/?view=lab&model=legs) tests currency effects, exhaustion reversals and confirmation from other pairs. See [methods and results](docs/MILESTONE_28.md).
 

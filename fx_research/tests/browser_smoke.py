@@ -228,6 +228,13 @@ with sync_playwright() as p:
             panel.get_by_label("Direction cohort").select_option("Exhaustion risk")
             panel.get_by_label("Direction sample").select_option("forward")
             panel.get_by_text("6 bars", exact=True).click()
+        if page.request.get("http://127.0.0.1:8765/api/move-lab").json().get("batch"):
+            page.get_by_text("M29 · Delayed entry", exact=True).click()
+            panel = page.locator(".moveStudy")
+            panel.get_by_label("Signal family").select_option("Exhaustion")
+            panel.get_by_text("30 bars", exact=True).click()
+            panel.get_by_label("Movement sample").select_option("forward")
+            assert panel.locator("table").first.locator("tbody tr").count() == 5
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

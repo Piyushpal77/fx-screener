@@ -104,6 +104,12 @@ def run(db, frames, refresh=True):
                     logging.getLogger(__name__).exception(
                         "Currency directions unavailable"
                     )
+                try:
+                    from . import move_lab
+
+                    move_lab.build(db)
+                except Exception:
+                    logging.getLogger(__name__).exception("Movement study unavailable")
             try:
                 from . import confidence
 
