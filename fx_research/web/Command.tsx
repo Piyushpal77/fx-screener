@@ -10,6 +10,7 @@ import {
 import type { Operations } from "./Monitor";
 import "./command.css";
 import PairHistory from "./PairHistory";
+import Coverage, { type CoverageRow } from "./Coverage";
 import CurrencyBreakdown from "./CurrencyBreakdown";
 import { compareHorizons, steps } from "./horizonComparison";
 import CaptureAudit, { type Capture } from "./CaptureAudit";
@@ -26,6 +27,7 @@ type Row = {
   calls: Record<string, { net: number; win: number; peak: number }>;
 };
 type Data = {
+  coverage: CoverageRow[] | null;
   capture: Capture | null;
   batch: { origin: string; rows: Row[]; cutoff: number };
   pairs: string[];
@@ -271,8 +273,7 @@ export default function Command() {
           <b className={ok ? "pos" : "warn"}>
             {!ok ? "STALE" : ops.current ? "PROSPECTIVE" : "PREVIEW"}
           </b>{" "}
-          · {stamp(b.cutoff)} · {b.rows.length} original +{" "}
-          {data.restored.length} recovered / {data.pairs.length * 3} windows
+          · {stamp(b.cutoff)}
         </div>
         <div className="switch">
           {steps.map((k) => (
@@ -294,6 +295,21 @@ export default function Command() {
           Rankings paused.
         </p>
       )}
+      <Coverage
+        rows={data.coverage}
+        original={b.rows.length}
+        recovered={data.restored.length}
+        total={data.pairs.length * steps.length}
+        inspect={(symbol, h) => {
+          change("All");
+          search("");
+          pick(symbol);
+          step(h);
+          document
+            .querySelector(".command .instrument")
+            ?.scrollIntoView({ block: "start" });
+        }}
+      />
       <CaptureAudit capture={error ? null : data.capture} />
       <CurrencyBreakdown
         calls={ok && ops.monitor ? ranks : null}
@@ -334,7 +350,7 @@ export default function Command() {
                   if (mode === compare) return;
                   setCompare(mode);
                   if (filter !== "Pinned") change("All");
-                pick(list.length ? s : "");
+                  pick(list.length ? s : "");
                 }}
               >
                 {mode ? "M11 by horizon" : "By engine"}

@@ -53,13 +53,57 @@ def restore(batch, bars):
     return rows
 
 
+def coverage(batch, pairs, bars, restored):
+    """Compare archived timestamps with the last 21 scheduled H4 closes."""
+    t = batch["cutoff"]
+    expected = pd.to_datetime(grid("H4", t - 15 * 86400, t)[-21:], unit="s", utc=True)
+    original = {(r["symbol"], r["n"]) for r in batch["rows"]}
+    recovered = {(r["symbol"], r["n"]) for r in restored}
+    report = []
+    for symbol in sorted(pairs):
+        states = [
+            "Original"
+            if (symbol, n) in original
+            else "Recovered"
+            if (symbol, n) in recovered
+            else "Unavailable"
+            for n in base.STEPS
+        ]
+        frame = bars.get(symbol)
+        row = {
+            "symbol": symbol,
+            "states": states,
+            "archive": False,
+            "missing": [],
+            "extra": [],
+            "duplicates": [],
+        }
+        if frame is not None and not frame.empty:
+            idx = frame.index
+            idx = idx[(idx >= expected[0]) & (idx <= expected[-1])]
+            row["archive"] = True
+            for name, dates in (
+                ("missing", expected.difference(idx)),
+                ("extra", idx.difference(expected)),
+                ("duplicates", idx[idx.duplicated()].unique()),
+            ):
+                row[name] = [int(d.timestamp()) for d in dates]
+        report.append(row)
+    return report
+
+
 def refresh():
     data = json.loads((base.HOME / "latest.json").read_text())
     batch = data["batch"]
     t = batch["cutoff"]
     HOME.mkdir(exist_ok=True, parents=True)
     path = HOME / "latest.json"
-    if path.exists() and json.loads(path.read_text())["issued"] == batch["issued"]:
+    cached = json.loads(path.read_text()) if path.exists() else {}
+    if (
+        cached.get("issued") == batch["issued"]
+        and cached.get("cutoff") == t
+        and "coverage" in cached
+    ):
         return
     with sqlite3.connect(
         (ROOT / "ledger.sqlite").as_uri() + "?mode=ro", uri=True
@@ -73,6 +117,7 @@ def refresh():
             "issued": batch["issued"],
             "computed": int(time.time()),
             "rows": rows,
+            "coverage": coverage(batch, data["pairs"], bars, rows),
             "dates": grid("H4", t, t + 14 * 86400)[:30],
         },
     )
@@ -85,8 +130,13 @@ def combine(data, extra):
         or extra.get("cutoff") != b["cutoff"]
         or extra.get("issued") != b["issued"]
     ):
-        return {**data, "restored": [], "dates": []}
-    return {**data, "restored": extra["rows"], "dates": extra["dates"]}
+        return {**data, "restored": [], "dates": [], "coverage": None}
+    return {
+        **data,
+        "restored": extra["rows"],
+        "dates": extra["dates"],
+        "coverage": extra.get("coverage"),
+    }
 
 
 if __name__ == "__main__":

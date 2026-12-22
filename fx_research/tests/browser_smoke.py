@@ -22,6 +22,16 @@ with sync_playwright() as p:
     )
     page.screenshot(path="runtime/terminal.png", full_page=True)
     assert page.locator("h1").inner_text() == "Command centre"
+    coverage = page.locator(".forecastCoverage")
+    coverage.locator("summary").click()
+    coverage.get_by_label("Show all pairs").check()
+    assert coverage.locator("tbody tr").count() == 28
+    coverage.locator('button[aria-label^="EURUSD 12 bars"]').click()
+    assert "EUR/USD" in page.locator(".instrument h2").inner_text()
+    page.set_viewport_size({"width": 390, "height": 850})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.set_viewport_size({"width": 1440, "height": 940})
+    coverage.locator("summary").click()
     page.get_by_text("H4 capture audit", exact=True).click()
     page.get_by_text("Joint tracking began", exact=False).wait_for()
     breakdown = page.locator(".currencyBreakdown")

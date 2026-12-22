@@ -1,3 +1,29 @@
+.forecastCoverage label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 14px 12px;
+}
+.command .forecastCoverage input[type="checkbox"] {
+  width: auto;
+  accent-color: #41d8b2;
+}
+.forecastCoverage .scroll {
+  max-height: 320px;
+}
+.forecastCoverage td:last-child {
+  white-space: normal;
+  min-width: 195px;
+  text-align: left;
+}
+.forecastCoverage td button {
+  padding: 6px;
+  font-size: 12px;
+  background: #192d43;
+}
+.forecastCoverage td button:hover {
+  background: #28506a;
+}
 .captureAudit {
   margin-bottom: 14px;
   border: 1px solid #273b52;

@@ -43,3 +43,54 @@ def test_recovery_is_separate_and_never_overwrites_original(monkeypatch):
     assert not m.restore(batch, {"EURUSD": f.drop(idx[-2])})
     assert not m.combine({"batch": batch}, {"cutoff": t, "issued": t - 1})["restored"]
     assert len(batch["rows"]) == 1
+
+
+def test_coverage_distinguishes_calendar_issues_and_source():
+    t = 1797926400
+    dates = m.grid("H4", t - 15 * 86400, t)[-21:]
+    extra = int(pd.Timestamp("2026-12-19", tz="UTC").timestamp())
+    stamps = sorted([*dates[:-1], dates[-2], extra, t + 14400, dates[0] - 14400])
+    frame = pd.DataFrame(
+        {"Close": 1.0}, index=pd.to_datetime(stamps, unit="s", utc=True)
+    )
+    original = {"symbol": "EURUSD", "n": 6}
+    batch = {"cutoff": t, "rows": [original]}
+    row, absent = m.coverage(
+        batch,
+        ["EURUSD", "USDJPY"],
+        {"EURUSD": frame},
+        [original, {"symbol": "EURUSD", "n": 12}],
+    )
+    assert row["states"] == ["Original", "Recovered", "Unavailable"]
+    assert row["extra"] == [extra]
+    assert row["missing"] == [t]
+    assert row["duplicates"] == [dates[-2]]
+    assert not absent["archive"] and absent["states"] == ["Unavailable"] * 3
+    assert len(frame) == len(stamps)
+
+
+def test_coverage_matches_batch_and_excludes_other_issuances():
+    data = {"batch": {"cutoff": 100, "issued": 110}}
+    extra = {
+        "cutoff": 100,
+        "issued": 110,
+        "coverage": [{"symbol": "EURUSD"}],
+        "rows": [],
+        "dates": [],
+    }
+    assert m.combine(data, extra)["coverage"] == extra["coverage"]
+    for field in ("issued", "cutoff"):
+        assert m.combine(data, {**extra, field: 90})["coverage"] is None
+
+
+def test_clean_calendar_does_not_imply_forecast():
+    t = 1797926400
+    dates = m.grid("H4", t - 15 * 86400, t)
+    frame = pd.DataFrame(
+        {"Close": 1.0}, index=pd.to_datetime(dates, unit="s", utc=True)
+    )
+    (row,) = m.coverage({"cutoff": t, "rows": []}, ["EURUSD"], {"EURUSD": frame}, [])
+    assert row["archive"] and not any(
+        row[k] for k in ("missing", "extra", "duplicates")
+    )
+    assert row["states"] == ["Unavailable"] * 3
