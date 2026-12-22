@@ -276,6 +276,14 @@ def main():
                 forecast_monitor.refresh()
             except Exception:
                 logging.getLogger(__name__).exception("Forecast monitoring failed")
+            try:
+                from . import command_centre
+
+                command_centre.refresh()
+            except Exception:
+                logging.getLogger(__name__).exception(
+                    "Calendar reconciliation unavailable"
+                )
             atomic(
                 ROOT / "heartbeat.json", {"last": int(time.time()), "version": VERSION}
             )

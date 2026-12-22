@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Plot from "./Plot";
 import Validation from "./Validation";
@@ -8,6 +8,7 @@ import EngineView, { type Engines } from "./Engines";
 import Horizons from "./Horizons";
 import Trades from "./Trades";
 import Evidence, { delta, models, ModelPicker, type Model } from "./Evidence";
+const Command = lazy(() => import("./Command"));
 type Signal = {
   Momentum: number;
   momentum: number;
@@ -62,7 +63,7 @@ type Terminal = {
   forward: any[];
 };
 const tabs = [
-  "Command centre",
+  "Baseline",
   "Benchmarks",
   "Forward record",
   "Data health",
@@ -71,6 +72,7 @@ const tabs = [
   "Evidence",
   "Validation",
   "Diagnostics",
+  "Command centre",
 ];
 const views = [
   "centre",
@@ -82,6 +84,7 @@ const views = [
   "evidence",
   "validation",
   "diagnostics",
+  "command",
 ];
 const labels = [
   "All instruments",
@@ -120,7 +123,9 @@ function App() {
     [tab, navigate] = useState(() =>
       Math.max(
         0,
-        views.indexOf(new URLSearchParams(location.search).get("view") || ""),
+        views.indexOf(
+          new URLSearchParams(location.search).get("view") || "command",
+        ),
       ),
     ),
     [group, choose] = useState(labels[0]),
@@ -229,13 +234,13 @@ function App() {
           FX <span>Research</span>
         </b>
         <nav>
-          {tabs.map((t, i) => (
+          {[9, 0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
             <button
-              key={t}
+              key={i}
               className={i === tab ? "active" : ""}
               onClick={() => go(i)}
             >
-              {t}
+              {tabs[i]}
             </button>
           ))}
         </nav>
@@ -249,37 +254,48 @@ function App() {
           <div>
             <small>
               LOCAL RESEARCH /{" "}
-              {(tab === 8
-                ? "Data integrity · research only"
-                : tab === 7
-                  ? "Frozen core · gross only"
-                  : tab === 5
-                    ? "Execution research"
-                    : tab === 4 ||
-                        (model !== "baseline" && (tab === 0 || tab === 6))
-                      ? cur.engines?.versions?.join(" + ") || "Experimental"
-                      : data.version
+              {(tab === 9
+                ? "H4 · G8 FX"
+                : tab === 8
+                  ? "Data integrity · research only"
+                  : tab === 7
+                    ? "Frozen core · gross only"
+                    : tab === 5
+                      ? "Execution research"
+                      : tab === 4 ||
+                          (model !== "baseline" && (tab === 0 || tab === 6))
+                        ? cur.engines?.versions?.join(" + ") || "Experimental"
+                        : data.version
               ).toUpperCase()}
             </small>
             <h1>{tabs[tab]}</h1>
           </div>
-          <div className="switch">
-            {["H4", "D1"].map((k) => (
-              <button
-                key={k}
-                className={k === f ? "on" : ""}
-                onClick={() => {
-                  frame(k);
-                  until(undefined);
-                  checkpoint(1);
-                }}
-              >
-                {k} · {k === "H4" ? "Short swing" : "Medium swing"}
-              </button>
-            ))}
-          </div>
+          {tab === 9 ? (
+            <a href="?view=lab&model=unified">Performance monitor →</a>
+          ) : (
+            <div className="switch">
+              {["H4", "D1"].map((k) => (
+                <button
+                  key={k}
+                  className={k === f ? "on" : ""}
+                  onClick={() => {
+                    frame(k);
+                    until(undefined);
+                    checkpoint(1);
+                  }}
+                >
+                  {k} · {k === "H4" ? "Short swing" : "Medium swing"}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {tab !== 8 && (f === "D1" || tab === 0) && (
+        {tab === 9 && (
+          <Suspense fallback={<p>Opening forecasts…</p>}>
+            <Command />
+          </Suspense>
+        )}
+        {tab < 8 && (f === "D1" || tab === 0) && (
           <div className="d1note">
             <span>
               D1 close timing is under review. Treat daily results and alignment

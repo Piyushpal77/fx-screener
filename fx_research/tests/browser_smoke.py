@@ -21,6 +21,21 @@ with sync_playwright() as p:
         timeout=8000,
     )
     page.screenshot(path="runtime/terminal.png", full_page=True)
+    assert page.locator("h1").inner_text() == "Command centre"
+    page.get_by_label("Pin EURUSD", exact=True).click()
+    page.get_by_role("button", name="Pinned", exact=True).click()
+    page.get_by_label("Inspect EURUSD").click()
+    page.get_by_role("button", name="36H4").click()
+    page.get_by_role("button", name="± ATR").click()
+    page.get_by_role("button", name="30 bars", exact=True).click()
+    page.locator(".overlay").wait_for(state="hidden")
+    page.reload()
+    page.get_by_label("Unpin EURUSD", exact=True).click()
+    page.set_viewport_size({"width": 390, "height": 850})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.set_viewport_size({"width": 1440, "height": 940})
+    page.get_by_role("button", name="Baseline", exact=True).click()
+    page.locator(".dual").first.wait_for()
     assert page.locator(".dual > div").count() == 2
     page.get_by_label("Forecast engine").select_option("core")
     page.get_by_text("Core watchlist", exact=True).wait_for()

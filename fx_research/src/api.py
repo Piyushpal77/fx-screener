@@ -47,6 +47,13 @@ def consolidation():
     return data
 
 
+@app.get("/api/command")
+def command_centre():
+    from .command_centre import combine
+
+    return combine(consolidation(), cached("command_centre/latest.json", {}))
+
+
 @app.get("/api/move-lab")
 def move_lab():
     data = cached("move_lab/latest.json", {})

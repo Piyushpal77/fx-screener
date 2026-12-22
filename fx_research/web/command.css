@@ -1,0 +1,138 @@
+.command {
+  margin-top: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.commandBar,
+.cmdLine,
+.cmdTabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.commandBar {
+  color: #9eb1c7;
+  padding: 10px 0;
+  line-height: 1.6;
+}
+.commandGrid {
+  display: grid;
+  grid-template-columns: minmax(365px, 31%) minmax(0, 1fr);
+  gap: 14px;
+}
+.command section {
+  overflow: hidden;
+}
+.cmdLine {
+  padding: 16px;
+}
+.cmdLine h2 {
+  font-size: 20px;
+}
+.cmdLine strong {
+  margin-left: 10px;
+  color: #69dec5;
+}
+.cmdTabs button,
+.commandBar button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.roster .cmdTabs {
+  padding: 0 12px 12px;
+}
+.rosterHead,
+.rosterRows > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 35px 1.55fr repeat(3, 1fr);
+}
+.rosterHead {
+  background: #162438;
+  color: #90a6c2;
+  padding: 10px 0;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.rosterRows {
+  max-height: 510px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.rosterRows > div {
+  border-bottom: 1px solid #1f2e41;
+}
+.rosterRows button {
+  padding: 10px 0;
+  min-width: 0;
+  font-size: 14px;
+}
+.rosterRows .pairButton {
+  display: grid;
+  grid-template-columns: 1.55fr repeat(3, 1fr);
+  grid-column: 2/-1;
+  text-align: left;
+  font-size: 12px;
+}
+.rosterRows .picked {
+  background: #19363c;
+  box-shadow: inset 3px 0 #47dec0;
+}
+.command .chart {
+  height: 330px;
+  position: relative;
+}
+.quoteLine {
+  color: #b6c8dd;
+  font: 11px/1.6 monospace;
+  padding: 4px 16px 10px;
+  min-height: 30px;
+}
+.cmdStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  background: #152439;
+}
+.cmdStats > div {
+  padding: 15px;
+  border-right: 1px solid #23364f;
+}
+.cmdStats b {
+  display: block;
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.cmdDetail {
+  padding: 16px;
+}
+.cmdDetail b {
+  color: #e6c68d;
+}
+.cmdDetail p {
+  margin: 6px 0 10px;
+}
+@media (max-width: 900px) {
+  .commandGrid {
+    grid-template-columns: 1fr;
+  }
+  .rosterRows {
+    max-height: 185px;
+  }
+  .cmdTabs button {
+    padding: 6px;
+  }
+  .command .chart {
+    height: 265px;
+  }
+  .command input {
+    width: 105px;
+  }
+  .rosterHead,
+  .rosterRows > div {
+    grid-template-columns: 30px 1.55fr repeat(3, 1fr);
+  }
+}
