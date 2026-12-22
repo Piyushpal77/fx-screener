@@ -55,7 +55,7 @@ def command_centre():
     data = combine(consolidation(), cached("command_centre/latest.json", {}))
     try:
         data["capture"] = capture_audit.read(int(time.time()))
-    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError):
+    except sqlite3.Error, OSError, ValueError, KeyError, TypeError:
         data["capture"] = None
     return data
 
@@ -69,8 +69,16 @@ def pair_history(symbol: str, n: int):
         raise HTTPException(503, "Forecast archive unavailable")
     if symbol not in data["pairs"] or n not in history.audit.STEPS:
         raise HTTPException(404, "Unknown pair or horizon")
+
+    def load_closes():
+        try:
+            candles = chart(symbol, "H4", data["batch"]["cutoff"])
+        except duckdb.Error, OSError, ValueError, sqlite3.Error:
+            return {}
+        return {c["time"]: c["close"] for c in candles}
+
     try:
-        return history.read(data, symbol, n)
+        return history.read(data, symbol, n, load_closes)
     except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
         raise HTTPException(503, "Pair history unavailable") from exc
 

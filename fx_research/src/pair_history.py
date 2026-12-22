@@ -11,6 +11,7 @@ import pandas as pd
 from . import consolidation as audit
 from .feed import ROOT, atomic
 from .ledger import grid
+from .lifecycle import observe
 
 CACHE = ROOT / "command_centre" / "pair_history.json"
 
@@ -94,8 +95,9 @@ def refresh():
     )
 
 
-def prospective(db, symbol, n, registered, cutoff):
+def prospective(db, symbol, n, registered, cutoff, load_closes=None):
     records = []
+    observations = []
     for t, raw, outcome in db.execute(
         """SELECT b.t,b.payload,s.payload FROM batches b
            LEFT JOIN settled s ON s.t=b.t AND s.s=? AND s.n=?
@@ -123,11 +125,24 @@ def prospective(db, symbol, n, registered, cutoff):
                 else "Pending"
             )
             records.append((t, row["directions"], result, state))
+            if load_closes is not None:
+                observations.append((t, row, result, mature))
             break
-    return summarize(records, n)
+    summary = summarize(records, n)
+    observations.sort(key=lambda item: item[0], reverse=True)
+    visible = [item for i, item in enumerate(observations) if i < 12 or not item[3]]
+    closes = (
+        load_closes()
+        if any(not mature and t < cutoff for t, _, _, mature in visible)
+        else {}
+    )
+    summary["lifecycle"] = [
+        observe(t, row, cutoff, closes, result) for t, row, result, _ in visible
+    ]
+    return summary
 
 
-def read(data, symbol, n):
+def read(data, symbol, n, load_closes=None):
     cutoff = data["batch"]["cutoff"]
     registered = data["registered"]
     history = None
@@ -136,7 +151,7 @@ def read(data, symbol, n):
         if cache["registered"] == registered and cache["asof"] == data["asof"]:
             history = cache["pairs"].get(symbol + str(n))
     with readonly(audit.HOME / "audit.sqlite") as db:
-        forward = prospective(db, symbol, n, registered, cutoff)
+        forward = prospective(db, symbol, n, registered, cutoff, load_closes)
     return {
         "forward": forward,
         "history": history,

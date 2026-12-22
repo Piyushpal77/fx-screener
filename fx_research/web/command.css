@@ -25,6 +25,17 @@
   white-space: nowrap;
   width: 100%;
 }
+.lifePanel {
+  border-top: 1px solid #273b52;
+  padding-top: 12px;
+  background: #101e2f;
+}
+.lifePanel b {
+  color: #69dec5;
+}
+.lifePanel .scroll {
+  margin-bottom: 12px;
+}
 .pairHistory {
   margin-top: 14px;
 }

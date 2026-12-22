@@ -8,6 +8,20 @@ type Stats = {
   stress: number;
 };
 type Sample = {
+  lifecycle?: {
+    t: number;
+    expiry: number;
+    elapsed: number;
+    engines: Record<
+      string,
+      {
+        state: string;
+        entry: number | null;
+        direction: number;
+        net: number | null;
+      }
+    >;
+  }[];
   settled: number;
   pending: number;
   gaps: number;
@@ -134,6 +148,86 @@ export default function PairHistory({
                 sample.gaps +
                 " unresolved"}
           </p>
+          {!history && (
+            <div
+              className="lifePanel"
+              aria-label="Forecast lifecycle"
+              role="region"
+            >
+              <p>
+                <b>Forecast lifecycle</b> · {engine} · UTC
+              </p>
+              {sample.lifecycle?.length ? (
+                <>
+                  <div className="scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          {[
+                            "Signal",
+                            "Side",
+                            "Status",
+                            "H4 bars",
+                            "Entry",
+                            "Expiry",
+                            "Final net ATR",
+                          ].map((label) => (
+                            <th key={label}>{label}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sample.lifecycle.map((row) => {
+                          const item = row.engines[engine];
+                          return (
+                            <tr key={row.t}>
+                              <td>{date(row.t)}</td>
+                              <td>
+                                {item.direction > 0
+                                  ? "Long"
+                                  : item.direction < 0
+                                    ? "Short"
+                                    : "Skip"}
+                              </td>
+                              <td
+                                className={
+                                  item.state === "Open"
+                                    ? "pos"
+                                    : ["Price gap", "Unresolved"].includes(
+                                          item.state,
+                                        )
+                                      ? "warn"
+                                      : ""
+                                }
+                              >
+                                {item.state}
+                              </td>
+                              <td>
+                                {row.elapsed} / {n}
+                              </td>
+                              <td>{item.entry ? date(item.entry) : "—"}</td>
+                              <td>{date(row.expiry)}</td>
+                              <td>{atr(item.net ?? undefined)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p>
+                    All unexpired windows and the latest 12 opportunities. Entry
+                    times are scheduled model closes. Open states are
+                    provisional. Only settled fills show a final return.
+                  </p>
+                </>
+              ) : (
+                <p>
+                  Waiting for the first prospective forecast for this pair and
+                  horizon.
+                </p>
+              )}
+            </div>
+          )}
           {stats ? (
             <>
               <div className="cmdStats">
