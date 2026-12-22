@@ -24,6 +24,19 @@ with sync_playwright() as p:
     assert page.locator("h1").inner_text() == "Command centre"
     page.get_by_text("H4 capture audit", exact=True).click()
     page.get_by_text("Joint tracking began", exact=False).wait_for()
+    breakdown = page.locator(".currencyBreakdown")
+    breakdown.locator("summary").click()
+    breakdown.get_by_role("button", name="Clear double costs").click()
+    breakdown.get_by_role("button", name="All ranked").click()
+    links = breakdown.locator("td button")
+    if links.count():
+        pair = links.first.inner_text().split()[-1]
+        links.first.click()
+        assert pair in page.locator(".instrument h2").inner_text()
+    page.set_viewport_size({"width": 390, "height": 850})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.set_viewport_size({"width": 1440, "height": 940})
+    breakdown.locator("summary").click()
     page.get_by_label("Pin EURUSD", exact=True).click()
     page.get_by_role("button", name="Pinned", exact=True).click()
     page.get_by_label("Inspect EURUSD").click()

@@ -10,6 +10,7 @@ import {
 import type { Operations } from "./Monitor";
 import "./command.css";
 import PairHistory from "./PairHistory";
+import CurrencyBreakdown from "./CurrencyBreakdown";
 import CaptureAudit, { type Capture } from "./CaptureAudit";
 
 type Row = {
@@ -282,6 +283,19 @@ export default function Command() {
         </p>
       )}
       <CaptureAudit capture={error ? null : data.capture} />
+      <CurrencyBreakdown
+        calls={ok && ops.monitor ? ranks : null}
+        n={n}
+        current={ops.current}
+        inspect={(symbol) => {
+          change("All");
+          search("");
+          pick(symbol);
+          document
+            .querySelector(".command .instrument")
+            ?.scrollIntoView({ block: "start" });
+        }}
+      />
       <div className="commandGrid">
         <section className="roster">
           <div className="cmdLine">

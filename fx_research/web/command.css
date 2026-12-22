@@ -25,6 +25,26 @@
   white-space: nowrap;
   width: 100%;
 }
+.currencyBreakdown .cmdTabs {
+  justify-content: flex-start;
+  padding: 0 14px 12px;
+}
+.currencyBreakdown td button {
+  margin: 2px 4px 2px 0;
+  padding: 5px 8px;
+  background: #1c3048;
+  color: #c6d9ee;
+  font-size: 12px;
+}
+.currencyBreakdown td button:hover {
+  background: #24505a;
+}
+.currencyBreakdown td {
+  white-space: normal;
+}
+.currencyBreakdown td button {
+  white-space: nowrap;
+}
 .lifePanel {
   border-top: 1px solid #273b52;
   padding-top: 12px;
