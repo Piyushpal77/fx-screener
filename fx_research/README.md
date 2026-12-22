@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 24
+# FX Research · Release 1 through Milestone 25
+
+[Trend duration](http://127.0.0.1:8765/?view=lab&model=duration) evaluates pre-entry persistence, conditional exits and six-bar screening. See [methods and results](docs/MILESTONE_25.md).
 
 [Profit capture](http://127.0.0.1:8765/?view=lab&model=capture) compares seven breakout exits. See [methods and results](docs/MILESTONE_24.md).
 

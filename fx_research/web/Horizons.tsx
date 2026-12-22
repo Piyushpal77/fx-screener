@@ -12,6 +12,7 @@ import Quality from "./Quality";
 import Retest from "./Retest";
 import Follow from "./Follow";
 import Capture from "./Capture";
+import Duration from "./Duration";
 type Row = {
   symbol: string;
   bars: number;
@@ -63,7 +64,8 @@ export default function Horizons() {
             model !== "quality" &&
             model !== "retest" &&
             model !== "followthrough" &&
-            model !== "capture"
+            model !== "capture" &&
+            model !== "duration"
               ? "on"
               : ""
           }
@@ -155,8 +157,16 @@ export default function Horizons() {
         >
           M24 · Profit capture
         </button>
+        <button
+          className={model === "duration" ? "on" : ""}
+          onClick={() => choose("duration")}
+        >
+          M25 · Trend duration
+        </button>
       </div>
-      {model === "capture" ? (
+      {model === "duration" ? (
+        <Duration />
+      ) : model === "capture" ? (
         <Capture />
       ) : model === "followthrough" ? (
         <Follow />

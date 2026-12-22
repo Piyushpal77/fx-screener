@@ -198,6 +198,12 @@ with sync_playwright() as p:
             panel.get_by_text("30 bars", exact=True).click()
             panel.get_by_label("Capture sample").select_option("forward")
             assert panel.locator("table").first.locator("tbody tr").count() == 7
+        if page.request.get("http://127.0.0.1:8765/api/duration").json().get("batch"):
+            page.get_by_text("M25 · Trend duration", exact=True).click()
+            panel = page.locator(".duration")
+            panel.get_by_text("6 bars", exact=True).click()
+            panel.get_by_label("Duration sample").select_option("forward")
+            assert panel.locator("table").first.locator("tbody tr").count() == 7
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})
