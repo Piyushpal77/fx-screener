@@ -105,6 +105,14 @@ def run(db, frames, refresh=True):
                         exits.build(db)
                     except Exception:
                         logging.getLogger(__name__).exception("Exit study unavailable")
+                    try:
+                        from . import persistence
+
+                        persistence.build(db)
+                    except Exception:
+                        logging.getLogger(__name__).exception(
+                            "Reversal persistence unavailable"
+                        )
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():

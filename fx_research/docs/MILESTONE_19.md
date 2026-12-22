@@ -1,0 +1,11 @@
+# Milestone 19 · Reversal persistence
+
+[Open Persistence](http://127.0.0.1:8765/?view=lab&model=persistence). The study follows M17 exhaustion calls using H4 closes. It requires a 2.5 ATR extension from the 20-bar average and a preceding 12-bar move in the original trend direction. Fading means the last three bars slowed relative to the previous three and the signal closed at least 0.25 ATR off the trend-side extreme.
+
+At close 12, classify a sustained reversal if at least two of the last three closes including the final one are at least one signal ATR into the reversal. A temporary pullback reaches 0.5 ATR but finishes at or behind the initial price. Continuation never reaches 0.5 ATR and finishes at least 0.5 ATR in the original direction. Remaining paths are mixed. These are research definitions for this horizon only.
+
+The first two periods initialize four-class frequencies. Each successive period uses only prior periods. Fading-state frequencies shrink toward the pooled distribution with 16 prior examples. Base and quote currency frequencies condition on signed exposure and shrink toward the state estimate with 12 examples. Average both scores and require a sustained score of 50% and five examples per side to select. The third-bar assessment was added after the initial replay. It checks whether the signed move holds 0.5 ATR, retraced a 0.5 ATR move fully, continued by 0.5 ATR or remains mixed. Its results cannot be credited to the initial forecast.
+
+Of 202 evaluation signals, 49 sustained, 49 retraced, 41 continued and 63 were mixed. Initial currency accuracy was 26.7% against 28.2% pooled. No selections qualified. The delayed checkpoint scored 37.6% with 22 of 66 positive checkpoints sustained. Fading signals sustained in 15 of 70 cases versus 34 of 132 others. No selection rule is promoted.
+
+Preserve runtime/persistence_v2 and the upstream archives. The worker records original prospective forecasts and separately captures the third close only when on time. Missed checkpoints remain missing. Invalid paths remain pending. The initial runtime/persistence snapshot predates the checkpoint and is excluded. Manual initialization with `.venv/Scripts/python.exe -m src.persistence` is snapshot-only.

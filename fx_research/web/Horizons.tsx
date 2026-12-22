@@ -6,6 +6,7 @@ import RegimeLab from "./RegimeLab";
 import Confidence from "./Confidence";
 import Reversal from "./Reversal";
 import Exits from "./Exits";
+import Persistence from "./Persistence";
 type Row = {
   symbol: string;
   bars: number;
@@ -51,7 +52,8 @@ export default function Horizons() {
             model !== "regimes" &&
             model !== "confidence" &&
             model !== "reversal" &&
-            model !== "exits"
+            model !== "exits" &&
+            model !== "persistence"
               ? "on"
               : ""
           }
@@ -107,8 +109,16 @@ export default function Horizons() {
         >
           M18 · Exits
         </button>
+        <button
+          className={model === "persistence" ? "on" : ""}
+          onClick={() => choose("persistence")}
+        >
+          M19 · Persistence
+        </button>
       </div>
-      {model === "exits" ? (
+      {model === "persistence" ? (
+        <Persistence />
+      ) : model === "exits" ? (
         <Exits />
       ) : model === "reversal" ? (
         <Reversal />

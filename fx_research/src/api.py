@@ -30,6 +30,15 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/persistence")
+def persistence():
+    data = cached("persistence_v2/latest.json", {})
+    data["stale"] = data.get("batch", {}).get("cutoff") != latest(
+        "H4", int(time.time()) - 90
+    )
+    return data
+
+
 @app.get("/api/exits")
 def exits():
     data = cached("exits/latest.json", {})

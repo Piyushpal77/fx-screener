@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 18
+# FX Research · Release 1 through Milestone 19
+
+[Reversal persistence](http://127.0.0.1:8765/?view=lab&model=persistence) measures sustained reversals, temporary pullbacks and continuation. See [definitions and results](docs/MILESTONE_19.md).
 
 [Adaptive exits](http://127.0.0.1:8765/?view=lab&model=exits) evaluates targets, stops and holding times. See [methods and results](docs/MILESTONE_18.md).
 
