@@ -11,6 +11,7 @@ import type { Operations } from "./Monitor";
 import "./command.css";
 import PairHistory from "./PairHistory";
 import CurrencyBreakdown from "./CurrencyBreakdown";
+import { compareHorizons, steps } from "./horizonComparison";
 import CaptureAudit, { type Capture } from "./CaptureAudit";
 
 type Row = {
@@ -43,7 +44,6 @@ const side = (d?: number) =>
   d == null ? "—" : d > 0 ? "Long" : d < 0 ? "Short" : "Skip";
 const pair = (s: string) => s.slice(0, 3) + "/" + s.slice(3);
 const num = (v?: number) => (v == null ? "—" : v.toFixed(3));
-const steps = [6, 12, 30];
 function Chart({
   s,
   t,
@@ -159,6 +159,7 @@ export default function Command() {
     [selected, pick] = useState(""),
     [query, search] = useState(""),
     [filter, change] = useState("All"),
+    [compare, setCompare] = useState(false),
     [scale, zoom] = useState(72),
     [lines, toggle] = useState(true);
   const [pins, pin] = useState<string[]>(() => {
@@ -211,6 +212,12 @@ export default function Command() {
     [...b.rows, ...data.restored].map((r) => [r.symbol + r.n, r]),
   );
   const ranks = ok ? (ops.monitor?.rankings[n] ?? []) : [];
+  const comparisons = new Map(
+    data.pairs.map((k) => [k, compareHorizons(rows, k)]),
+  );
+  const tabs = compare
+    ? ["All", "Aligned", "Conflict", "Single", "Pinned"]
+    : ["All", "Signals", "Pinned", "Recovered"];
   const rank = (s: string) => ranks.findIndex((v) => v.symbol === s);
   const has = (r?: Row) =>
     !!r &&
@@ -223,6 +230,7 @@ export default function Command() {
       return (
         s.includes(query.toUpperCase().replace(/[^A-Z]/g, "")) &&
         (filter === "All" ||
+          (compare && comparisons.get(s)?.status === filter) ||
           (filter === "Pinned" && pins.includes(s)) ||
           (filter === "Signals" && has(r)) ||
           (filter === "Recovered" && r?.reconstructed))
@@ -231,6 +239,10 @@ export default function Command() {
     .sort(
       (a, b) =>
         Number(pins.includes(b)) - Number(pins.includes(a)) ||
+        (compare
+          ? comparisons.get(b)!.active - comparisons.get(a)!.active ||
+            a.localeCompare(b)
+          : 0) ||
         (rank(a) + 1 || 99) - (rank(b) + 1 || 99) ||
         Number(has(rows.get(b + n))) - Number(has(rows.get(a + n))) ||
         a.localeCompare(b),
@@ -312,8 +324,25 @@ export default function Command() {
               }}
             />
           </div>
+          <div className="cmdTabs rosterMode">
+            {[false, true].map((mode) => (
+              <button
+                key={String(mode)}
+                className={compare === mode ? "on" : ""}
+                aria-pressed={compare === mode}
+                onClick={() => {
+                  if (mode === compare) return;
+                  setCompare(mode);
+                  if (filter !== "Pinned") change("All");
+                pick(list.length ? s : "");
+                }}
+              >
+                {mode ? "M11 by horizon" : "By engine"}
+              </button>
+            ))}
+          </div>
           <div className="cmdTabs">
-            {["All", "Signals", "Pinned", "Recovered"].map((k) => (
+            {tabs.map((k) => (
               <button
                 key={k}
                 className={filter === k ? "on" : ""}
@@ -329,13 +358,24 @@ export default function Command() {
           <div className="rosterHead">
             <span />
             <span>Pair</span>
-            <span>M11</span>
-            <span>M13</span>
-            <span>Turn</span>
+            {compare ? (
+              steps.map((h) => (
+                <span key={h} className={n === h ? "pos" : ""}>
+                  {h} bars
+                </span>
+              ))
+            ) : (
+              <>
+                <span>M11</span>
+                <span>M13</span>
+                <span>Turn</span>
+              </>
+            )}
           </div>
           <div className="rosterRows">
             {list.map((k) => {
               const q = rows.get(k + n);
+              const comparison = comparisons.get(k)!;
               return (
                 <div key={k} className={k === s ? "picked" : ""}>
                   <button
@@ -345,36 +385,99 @@ export default function Command() {
                   >
                     {pins.includes(k) ? "★" : "☆"}
                   </button>
-                  <button
-                    className="pairButton"
-                    onClick={() => pick(k)}
-                    aria-label={"Inspect " + k}
-                  >
-                    <strong>
-                      {pair(k)}
-                      {q?.reconstructed ? " *" : ""}
-                    </strong>
-                    {["M11", "M13 selected", "Exhaustion + 3"].map((name) => {
-                      const d = q?.directions[name];
-                      return (
-                        <span
-                          key={name}
-                          className={d ? (d > 0 ? "pos" : "neg") : "dim"}
+                  {compare ? (
+                    <>
+                      <button
+                        className="comparePair"
+                        onClick={() => pick(k)}
+                        aria-label={"Inspect " + k}
+                      >
+                        <strong>{pair(k)}</strong>
+                        <small
+                          className={
+                            comparison.status === "Conflict" ? "warn" : "dim"
+                          }
                         >
-                          {side(d)}
-                        </span>
-                      );
-                    })}
-                  </button>
+                          {comparison.status}
+                        </small>
+                      </button>
+                      {comparison.cells.map(
+                        ({ n: h, direction: d, recovered }) => (
+                          <button
+                            key={h}
+                            aria-label={
+                              k +
+                              " " +
+                              h +
+                              " bars " +
+                              (recovered
+                                ? "reconstructed"
+                                : d == null
+                                  ? "missing"
+                                  : side(d))
+                            }
+                            className={
+                              "horizonCell " +
+                              (h === n ? "focusHorizon " : "") +
+                              (d === 1 ? "pos" : d === -1 ? "neg" : "dim")
+                            }
+                            onClick={() => {
+                              pick(k);
+                              step(h);
+                            }}
+                          >
+                            {recovered ? "—*" : side(d)}
+                          </button>
+                        ),
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      className="pairButton"
+                      onClick={() => pick(k)}
+                      aria-label={"Inspect " + k}
+                    >
+                      <strong>
+                        {pair(k)}
+                        {q?.reconstructed ? " *" : ""}
+                      </strong>
+                      {["M11", "M13 selected", "Exhaustion + 3"].map((name) => {
+                        const d = q?.directions[name];
+                        return (
+                          <span
+                            key={name}
+                            className={d ? (d > 0 ? "pos" : "neg") : "dim"}
+                          >
+                            {side(d)}
+                          </span>
+                        );
+                      })}
+                    </button>
+                  )}
                 </div>
               );
             })}
-            {!list.length && <p>No matches. Use ☆ to pin a pair.</p>}
+            {!list.length && (
+              <p>
+                {filter === "Pinned"
+                  ? "No matching pins. Use ☆ to pin a pair."
+                  : "No matching pairs."}
+              </p>
+            )}
           </div>
-          <p>
-            Turn = exhaustion watch. * Calendar reconstruction, excluded from
-            ranking and forward results. A dash means unavailable.
-          </p>
+          {compare ? (
+            <p>
+              Aligned means at least two original calls agree and none oppose.
+              Conflict means both directions occur. Skip is an abstention. —
+              missing · —* reconstructed and excluded. Select a cell to inspect
+              that horizon. Overlapping horizons share price moves.
+            </p>
+          ) : (
+            <p>
+              Turn = exhaustion watch. * Calendar reconstruction, excluded from
+              ranking and forward results. A dash means unavailable.
+            </p>
+          )}
         </section>
         <section className="instrument">
           <div className="cmdLine">

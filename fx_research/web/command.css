@@ -156,6 +156,28 @@
   min-width: 0;
   font-size: 14px;
 }
+.rosterMode button {
+  flex: 1;
+}
+.rosterRows .comparePair {
+  text-align: left;
+  font-size: 12px;
+}
+.comparePair small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+}
+.rosterRows .horizonCell {
+  align-self: stretch;
+  font-size: 12px;
+}
+.horizonCell.focusHorizon {
+  background: #4b9cc51c;
+}
+.rosterRows .horizonCell:hover {
+  background: #28506a;
+}
 .rosterRows .pairButton {
   display: grid;
   grid-template-columns: 1.55fr repeat(3, 1fr);

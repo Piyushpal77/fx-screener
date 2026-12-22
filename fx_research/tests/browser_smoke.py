@@ -38,6 +38,24 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 1440, "height": 940})
     breakdown.locator("summary").click()
     page.get_by_label("Pin EURUSD", exact=True).click()
+    page.get_by_role("button", name="M11 by horizon", exact=True).click()
+    page.get_by_label("Search pairs").fill("EUR/USD")
+    cells = page.locator(".rosterRows .horizonCell")
+    assert cells.count() == 3
+    cells.first.click()
+    assert "EUR/USD" in page.locator(".instrument h2").inner_text()
+    assert page.locator(".rosterHead .pos").inner_text().casefold() == "6 bars"
+    assert "6 bars" in page.locator(".instrument .cmdStats").inner_text().casefold()
+    page.set_viewport_size({"width": 390, "height": 850})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.set_viewport_size({"width": 1440, "height": 940})
+    page.get_by_label("Search pairs").fill("")
+    for label in ["Aligned", "Conflict", "Single"]:
+        page.locator(".roster").get_by_role("button", name=label, exact=True).click()
+        assert all(
+            s == label for s in page.locator(".comparePair small").all_text_contents()
+        )
+    page.get_by_role("button", name="By engine", exact=True).click()
     page.get_by_role("button", name="Pinned", exact=True).click()
     page.get_by_label("Inspect EURUSD").click()
     page.get_by_role("button", name="36H4").click()
