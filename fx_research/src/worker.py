@@ -134,6 +134,12 @@ def run(db, frames, refresh=True):
                 logging.getLogger(__name__).exception(
                     "Breakout entry study unavailable"
                 )
+            try:
+                from . import followthrough
+
+                followthrough.build(db)
+            except Exception:
+                logging.getLogger(__name__).exception("Follow-through study unavailable")
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():

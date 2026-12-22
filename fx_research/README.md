@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 22
+# FX Research · Release 1 through Milestone 23
+
+[Follow-through](http://127.0.0.1:8765/?view=lab&model=followthrough) compares breakout profitability, remaining movement and currency limits. See [methods and results](docs/MILESTONE_23.md).
 
 [Breakout entries](http://127.0.0.1:8765/?view=lab&model=retest) compares immediate and retest entries. See [methods and results](docs/MILESTONE_22.md).
 

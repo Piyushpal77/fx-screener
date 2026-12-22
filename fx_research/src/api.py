@@ -30,6 +30,15 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/followthrough")
+def followthrough():
+    data = cached("followthrough_v2/latest.json", {})
+    data["stale"] = data.get("batch", {}).get("cutoff") != latest(
+        "H4", int(time.time()) - 90
+    )
+    return data
+
+
 @app.get("/api/retest")
 def retest():
     data = cached("breakout_entries/latest.json", {})

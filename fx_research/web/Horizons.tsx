@@ -10,6 +10,7 @@ import Persistence from "./Persistence";
 import Continuation from "./Continuation";
 import Quality from "./Quality";
 import Retest from "./Retest";
+import Follow from "./Follow";
 type Row = {
   symbol: string;
   bars: number;
@@ -59,7 +60,8 @@ export default function Horizons() {
             model !== "persistence" &&
             model !== "continuation" &&
             model !== "quality" &&
-            model !== "retest"
+            model !== "retest" &&
+            model !== "followthrough"
               ? "on"
               : ""
           }
@@ -139,8 +141,16 @@ export default function Horizons() {
         >
           M22 · Retests
         </button>
+        <button
+          className={model === "followthrough" ? "on" : ""}
+          onClick={() => choose("followthrough")}
+        >
+          M23 · Follow-through
+        </button>
       </div>
-      {model === "retest" ? (
+      {model === "followthrough" ? (
+        <Follow />
+      ) : model === "retest" ? (
         <Retest />
       ) : model === "quality" ? (
         <Quality />

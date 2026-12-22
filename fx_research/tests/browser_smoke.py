@@ -182,6 +182,16 @@ with sync_playwright() as p:
             panel.get_by_text("30 bars", exact=True).click()
             panel.get_by_label("Entry evaluation").select_option("forward")
             assert panel.locator("table").last.locator("tbody tr").count() == 4
+        if (
+            page.request.get("http://127.0.0.1:8765/api/followthrough")
+            .json()
+            .get("batch")
+        ):
+            page.get_by_text("M23 · Follow-through", exact=True).click()
+            panel = page.locator(".followthrough")
+            panel.get_by_text("30 bars", exact=True).click()
+            panel.get_by_label("Follow-through sample").select_option("forward")
+            assert panel.locator("table").first.locator("tbody tr").count() == 4
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})
