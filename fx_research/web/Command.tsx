@@ -9,6 +9,7 @@ import {
 } from "lightweight-charts";
 import type { Operations } from "./Monitor";
 import "./command.css";
+import PairHistory from "./PairHistory";
 
 type Row = {
   symbol: string;
@@ -108,12 +109,10 @@ function Chart({
               lineStyle: LineStyle.Dashed,
               title: d > 0 ? "+1 ATR" : "−1 ATR",
             });
-        chart
-          .timeScale()
-          .setVisibleLogicalRange({
-            from: Math.max(0, rows.length - scale),
-            to: rows.length + 2,
-          });
+        chart.timeScale().setVisibleLogicalRange({
+          from: Math.max(0, rows.length - scale),
+          to: rows.length + 2,
+        });
         chart.subscribeCrosshairMove((e) => {
           if (live)
             inspect(
@@ -452,6 +451,12 @@ export default function Command() {
           </div>
         </section>
       </div>
+      <PairHistory
+        key={s + n + ":" + b.cutoff}
+        symbol={s}
+        n={n}
+        cutoff={b.cutoff}
+      />
       <div className="commandBar">
         <span>
           {data.settled} settled · {data.pending} pending · {data.gaps}{" "}

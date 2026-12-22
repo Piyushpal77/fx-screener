@@ -54,6 +54,21 @@ def command_centre():
     return combine(consolidation(), cached("command_centre/latest.json", {}))
 
 
+@app.get("/api/command/{symbol}/{n}")
+def pair_history(symbol: str, n: int):
+    from . import pair_history as history
+
+    data = cached("consolidation/latest.json", {})
+    if not data.get("batch"):
+        raise HTTPException(503, "Forecast archive unavailable")
+    if symbol not in data["pairs"] or n not in history.audit.STEPS:
+        raise HTTPException(404, "Unknown pair or horizon")
+    try:
+        return history.read(data, symbol, n)
+    except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
+        raise HTTPException(503, "Pair history unavailable") from exc
+
+
 @app.get("/api/move-lab")
 def move_lab():
     data = cached("move_lab/latest.json", {})

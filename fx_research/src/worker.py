@@ -284,6 +284,12 @@ def main():
                 logging.getLogger(__name__).exception(
                     "Calendar reconciliation unavailable"
                 )
+            try:
+                from . import pair_history
+
+                pair_history.refresh()
+            except Exception:
+                logging.getLogger(__name__).exception("Pair replay unavailable")
             atomic(
                 ROOT / "heartbeat.json", {"last": int(time.time()), "version": VERSION}
             )

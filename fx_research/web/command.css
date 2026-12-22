@@ -1,3 +1,31 @@
+.pairHistory {
+  margin-top: 14px;
+}
+.pairHistory p,
+.pairHistory caption {
+  margin: 0;
+  padding: 0 16px 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+.pairHistory .cmdStats + p {
+  padding-top: 12px;
+}
+.pairHistory .scroll {
+  overflow: auto;
+  max-height: 335px;
+}
+.pairHistory table {
+  width: 100%;
+  white-space: nowrap;
+}
+.pairHistory select {
+  background: #152439;
+  color: #d8e7f6;
+  padding: 6px;
+  border: 1px solid #31445d;
+  border-radius: 5px;
+}
 .command {
   margin-top: 14px;
   font-size: 13px;
