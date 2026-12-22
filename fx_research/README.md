@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 15
+# FX Research · Release 1 through Milestone 16
+
+[Forecast confidence](http://127.0.0.1:8765/?view=lab&model=confidence) compares mean reversion and moving averages across currencies and periods. See [selection rules and results](docs/MILESTONE_16.md).
 
 [Regime lab](http://127.0.0.1:8765/?view=lab&model=regimes) compares engines by market condition and tracks forecasts from fixed earlier choices. See [selection rules and replay results](docs/MILESTONE_15.md).
 

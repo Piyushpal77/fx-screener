@@ -120,6 +120,20 @@ with sync_playwright() as p:
             panel.get_by_label("Market condition").select_option(label="Compression")
             panel.get_by_label("Comparison period").select_option("earlier")
             panel.get_by_label("Comparison period").select_option("forward")
+        confidence = page.request.get("http://127.0.0.1:8765/api/confidence").json()
+        if confidence.get("batch"):
+            page.get_by_text("M16 · Confidence", exact=True).click()
+            panel = page.locator(".confidence")
+            panel.get_by_text("Forecast confidence", exact=True).wait_for()
+            assert panel.locator("table").first.locator("tbody tr").count() == 9
+            assert panel.locator("table").nth(1).locator("tbody tr").count() == 6
+            panel.get_by_text("6 bars · Exhaustion risk", exact=True).click()
+            assert panel.locator("table").first.locator("tbody td").nth(
+                1
+            ).inner_text() == str(confidence["test"]["Exhaustion risk"]["All"]["calls"])
+            panel.get_by_label("Currency history").select_option("JPY")
+            panel.get_by_text("30 bars · Moving average", exact=True).click()
+            panel.get_by_label("Confidence sample").select_option("forward")
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

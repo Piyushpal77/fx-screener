@@ -82,6 +82,15 @@ def run(db, frames, refresh=True):
             regime_lab.build(db)
         except Exception:
             logging.getLogger(__name__).exception("Regime comparison unavailable")
+        else:
+            try:
+                from . import confidence
+
+                confidence.build()
+            except Exception:
+                logging.getLogger(__name__).exception(
+                    "Confidence comparison unavailable"
+                )
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():
