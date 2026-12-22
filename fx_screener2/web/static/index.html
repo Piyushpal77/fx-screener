@@ -1002,16 +1002,240 @@
       vertical-align: middle;
     }
 
-    /* Dotted Vertical Entry Date Line Overlay on Main Chart */
-    .entry-vline-overlay {
-      position: absolute;
-      top: 0;
-      height: 410px;
-      width: 0;
-      border-left: 2px dotted #38bdf8;
-      pointer-events: none;
-      z-index: 6;
+    /* Responsive & Sticky Table Columns */
+    .table-container {
+      flex: 1;
+      overflow: auto;
+    }
+
+    #screener-table-view th:nth-child(1),
+    #screener-table-view td:nth-child(1) {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--bg-panel);
+    }
+
+    #screener-table-view th:nth-child(2),
+    #screener-table-view td:nth-child(2) {
+      position: sticky;
+      left: 28px;
+      z-index: 3;
+      background: var(--bg-panel);
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.28);
+    }
+
+    #screener-table-view thead th:nth-child(1),
+    #screener-table-view thead th:nth-child(2) {
+      z-index: 7;
+      background: #0b101b;
+    }
+
+    #screener-table-view tbody tr.selected td:nth-child(1),
+    #screener-table-view tbody tr.selected td:nth-child(2) {
+      background: #102033;
+    }
+
+    #screener-table-view tbody tr:hover td:nth-child(1),
+    #screener-table-view tbody tr:hover td:nth-child(2) {
+      background: var(--bg-hover);
+    }
+
+    .swatch-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .exposure-strip {
       display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(30, 41, 59, 0.7);
+      font-size: 11px;
+    }
+
+    .exp-chip {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .exp-chip.warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 10px 14px 6px 14px;
+      background: var(--bg-base);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .kpi-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .tracker-analytics-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel-alt);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .analytics-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .stat-chip {
+      font-size: 10.5px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .copyable {
+      cursor: pointer;
+      transition: opacity 0.12s;
+    }
+
+    .copyable:hover {
+      opacity: 0.8;
+      text-decoration: underline dotted;
+    }
+
+    .stop-mode-pills {
+      display: inline-flex;
+      gap: 3px;
+      background: var(--bg-base);
+      padding: 2px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .stop-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+    }
+
+    .stop-pill.active {
+      background: var(--accent);
+      color: #070b12;
+    }
+
+    .workspace.chart-fullscreen {
+      grid-template-columns: 0% 100%;
+    }
+
+    .workspace.chart-fullscreen .left-pane {
+      display: none;
+    }
+
+    .workspace.chart-fullscreen #main-chart {
+      height: 540px;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 999;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 1500px) {
+      .ccy-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (max-width: 1280px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+      header {
+        height: auto;
+        padding: 8px 14px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+      .left-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: 560px;
+      }
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -1023,7 +1247,7 @@
       <div class="brand-logo">FX</div>
       <div class="brand-title">
         <h1>FX Screener 2.0 — Early Inflection & ASAP Exit Terminal</h1>
-        <p>28 G8 Currency Pairs + USD/INR + Gold & Silver • Multi-Timeframe Confluence & Interactive Charts</p>
+        <p>28 G8 FX Pairs + USD/INR + Gold, Silver, Brent & Copper • Multi-Timeframe Confluence & Interactive Charts</p>
       </div>
     </div>
 
@@ -1073,26 +1297,32 @@
           <div class="top-pairings" id="top-pairings-bar"></div>
         </div>
         <div class="ccy-grid" id="ccy-strength-grid"></div>
+        <div class="exposure-strip mono" id="net-exposure-strip"></div>
       </div>
 
       <div class="filter-toolbar">
         <div class="filter-pills">
-          <button class="pill active" data-filter="all" onclick="setFilterMode('all')">All (33)</button>
-          <button class="pill" data-filter="top5" onclick="setFilterMode('top5')">★ Top 5 L/S</button>
-          <button class="pill" data-filter="early" onclick="setFilterMode('early')">⚡ Early Entries</button>
-          <button class="pill" data-filter="exit_alerts" onclick="setFilterMode('exit_alerts')" style="border-color:rgba(245,158,11,0.5); color:#fbbf24;">⚠ Exit Alerts</button>
-          <button class="pill" data-filter="strong" onclick="setFilterMode('strong')">★ Strong Signals</button>
-          <button class="pill" data-filter="confluence" onclick="setFilterMode('confluence')">MTF Confluence</button>
-          <button class="pill" data-filter="squeeze" onclick="setFilterMode('squeeze')">TTM Squeeze</button>
-          <button class="pill" data-filter="watchlist" onclick="setFilterMode('watchlist')">★ Watchlist</button>
+          <button class="pill active" data-filter="all" id="pill-all" onclick="setFilterMode('all')">All (33)</button>
+          <button class="pill" data-filter="top5" id="pill-top5" onclick="setFilterMode('top5')">★ Top 5 L/S</button>
+          <button class="pill" data-filter="early" id="pill-early" onclick="setFilterMode('early')">⚡ Early Entries</button>
+          <button class="pill" data-filter="exit_alerts" id="pill-exit" onclick="setFilterMode('exit_alerts')" style="border-color:rgba(245,158,11,0.5); color:#fbbf24;">⚠ Exit Alerts</button>
+          <button class="pill" data-filter="strong" id="pill-strong" onclick="setFilterMode('strong')">★ Strong</button>
+          <button class="pill" data-filter="confluence" id="pill-conf" onclick="setFilterMode('confluence')">MTF Conf</button>
+          <button class="pill" data-filter="squeeze" id="pill-sqz" onclick="setFilterMode('squeeze')">Squeeze</button>
+          <button class="pill" data-filter="watchlist" id="pill-watch" onclick="setFilterMode('watchlist')">★ Watch</button>
           <button class="pill" data-filter="tracker" id="pill-tracker" onclick="switchLeftTab('tracker')" style="border-color:rgba(16,185,129,0.5); color:#34d399;">📊 Performance Log (0)</button>
         </div>
-        <div class="search-box" id="screener-search-box">
-          <input type="text" id="inp-search" placeholder="Filter pair / CCY (e.g. JPY, XAU)..." oninput="onSearchInput(this.value)" />
+        <div class="search-box" id="screener-search-box" style="gap:6px;">
+          <button class="pill" onclick="muteAllAlerts()" title="Silence flashing row alerts until next signal" style="padding:4px 8px;">🔕 Mute</button>
+          <input type="text" id="inp-search" placeholder="Filter pair / CCY (press /)..." oninput="onSearchInput(this.value)" />
         </div>
-        <div id="tracker-actions-box" style="display:none; align-items:center; gap:8px;">
-          <span class="mono" id="tracker-stats-pill" style="font-size:11px; color:var(--text-muted);"></span>
-          <a href="/api/tracker/csv" download="strong_signals_tracker_v2.csv" class="btn" style="text-decoration:none; padding:4px 10px; font-size:11px; border-color:var(--bull); color:#34d399;">⬇ Export CSV Spreadsheet</a>
+        <div id="tracker-actions-box" style="display:none; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div class="stop-mode-pills">
+            <button class="stop-pill active" id="trk-tab-all" onclick="setTrackerSubFilter('all')">All</button>
+            <button class="stop-pill" id="trk-tab-active" onclick="setTrackerSubFilter('active')">Active</button>
+            <button class="stop-pill" id="trk-tab-closed" onclick="setTrackerSubFilter('closed')">Closed</button>
+          </div>
+          <a href="/api/tracker/csv" download="strong_signals_tracker_v2.csv" class="btn" style="text-decoration:none; padding:4px 10px; font-size:11px; border-color:var(--bull); color:#34d399;">⬇ Export CSV</a>
         </div>
       </div>
 
@@ -1100,19 +1330,19 @@
         <table>
           <thead>
             <tr>
-              <th style="width:28px;" onclick="setSort('watchlist')">★</th>
-              <th onclick="setSort('pair')">Instrument</th>
-              <th onclick="setSort('price')" style="text-align:right;"><span class="live-dot"></span>Live Price</th>
-              <th onclick="setSort('change')" style="text-align:right;">D1%</th>
-              <th onclick="setSort('composite')" style="text-align:center;">Score ▼</th>
-              <th onclick="setSort('composite')" style="text-align:center;">Signal</th>
-              <th onclick="setSort('h4')" style="text-align:right;">H4</th>
-              <th onclick="setSort('d1')" style="text-align:right;">D1</th>
-              <th onclick="setSort('w1')" style="text-align:right;">W1</th>
-              <th onclick="setSort('confluence')" style="text-align:center;">Confluence</th>
-              <th onclick="setSort('dx')" style="text-align:right;" title="Unsmoothed Wilder DX(14) + Chande RAVI(7,65) + VHF(14) + CHOP(14)">DX / RAVI</th>
-              <th onclick="setSort('rsi')" style="text-align:right;">RSI</th>
-              <th style="text-align:center;">Regime</th>
+              <th style="width:28px;" data-sort="watchlist" onclick="setSort('watchlist')">★</th>
+              <th data-sort="pair" onclick="setSort('pair')">Instrument</th>
+              <th data-sort="price" onclick="setSort('price')" style="text-align:right;"><span class="live-dot"></span>Live Price</th>
+              <th data-sort="change" onclick="setSort('change')" style="text-align:right;">D1%</th>
+              <th data-sort="composite" onclick="setSort('composite')" style="text-align:center;">Score</th>
+              <th data-sort="composite" onclick="setSort('composite')" style="text-align:center;">Signal</th>
+              <th data-sort="h4" onclick="setSort('h4')" style="text-align:right;">H4</th>
+              <th data-sort="d1" onclick="setSort('d1')" style="text-align:right;">D1</th>
+              <th data-sort="w1" onclick="setSort('w1')" style="text-align:right;">W1</th>
+              <th data-sort="confluence" onclick="setSort('confluence')" style="text-align:center;">Confluence</th>
+              <th data-sort="dx" onclick="setSort('dx')" style="text-align:right;" title="Unsmoothed Wilder DX(14) + Chande RAVI(7,65) + VHF(14) + CHOP(14)">DX / RAVI</th>
+              <th data-sort="rsi" onclick="setSort('rsi')" style="text-align:right;">RSI</th>
+              <th data-sort="regime" onclick="setSort('regime')" style="text-align:center;">Regime</th>
             </tr>
           </thead>
           <tbody id="screener-tbody"></tbody>
@@ -1120,15 +1350,20 @@
       </div>
 
       <div class="table-container" id="tracker-table-view" style="display:none;">
+        <div class="kpi-grid mono" id="tracker-kpi-grid"></div>
+        <div class="tracker-analytics-bar" id="tracker-analytics-bar"></div>
         <table>
           <thead>
             <tr>
               <th>Trade Suggested</th>
-              <th>Date of Recommendation</th>
-              <th style="text-align:right;">Entry Price</th>
+              <th>Entry Date</th>
+              <th style="text-align:right;">Entry</th>
               <th style="text-align:right;">Target (TP2)</th>
               <th style="text-align:right;">Stop Loss</th>
-              <th style="text-align:right;"><span class="live-dot"></span>Live Price</th>
+              <th style="text-align:right;"><span class="live-dot"></span>Live / Exit</th>
+              <th style="text-align:right;">PnL (R / $)</th>
+              <th style="text-align:right;">MFE / MAE</th>
+              <th style="text-align:right;">Bars</th>
               <th>Outcome / Status</th>
               <th>Date Reached</th>
             </tr>
@@ -1143,13 +1378,17 @@
       <div class="chart-header">
         <div class="chart-header-top">
           <div class="active-pair-info">
+            <span class="star-btn" id="chart-star-btn" onclick="toggleWatchlist(selectedPair)" title="Add/Remove from Watchlist">★</span>
             <span class="active-pair-name" id="chart-pair-title">EUR/USD</span>
             <span class="active-pair-price mono" id="chart-pair-price">1.05400</span>
             <span id="chart-pair-badge"></span>
           </div>
 
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span class="toggle-chip active" id="tog-levels" onclick="toggleOverlay('levels')" title="Show/Hide Entry, Stop Loss & Take Profit Lines">SL/TP Lines</span>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <span class="toggle-chip active" id="tog-levels" onclick="toggleOverlay('levels')" title="Show/Hide Entry, Stop Loss & Take Profit Lines">SL/TP</span>
+            <span class="toggle-chip active mono" id="tog-log" onclick="togglePriceScaleMode()" title="Toggle Logarithmic vs Linear Price Scale">LOG</span>
+            <span class="toggle-chip mono" onclick="resetChartViewport()" title="Reset zoom & right-axis indent (Shortcut: F)">Fit</span>
+            <span class="toggle-chip mono" id="tog-full" onclick="toggleChartFullscreen()" title="Expand chart full width">FULL</span>
             <!-- Timeframe Switcher: Weekly to Hourly -->
             <div class="tf-switcher">
               <button class="tf-btn" data-tf="W1" onclick="switchChartTimeframe('W1')">W1</button>
@@ -1161,21 +1400,23 @@
         </div>
 
         <div class="chart-header-bottom">
-          <div class="overlay-toggles">
-            <span class="toggle-chip" id="tog-clean" onclick="toggleCleanChartMode()" style="border-color:#fbbf24; color:#fbbf24;" title="Hide all overlays for a clean pure candlestick chart (click again to restore)">🧹 Clean Chart</span>
-            <span class="toggle-chip active" id="tog-hma" onclick="toggleOverlay('hma')" title="Fast HMA(9) Cyan & Slow HMA(21) Rose">Hull HMA 9/21</span>
-            <span class="toggle-chip active" id="tog-dc" onclick="toggleOverlay('dc')" title="Fast Donchian(10) Entry + Donchian(5) Exit + SuperTrend(10, 2.5)">Donchian 10/5 + ST</span>
-            <span class="toggle-chip" id="tog-ema" onclick="toggleOverlay('ema')">EMA 20/50/200</span>
-            <span class="toggle-chip" id="tog-bb" onclick="toggleOverlay('bb')">Bollinger</span>
+          <div class="overlay-toggles" style="flex-wrap:wrap;">
+            <span class="toggle-chip" id="tog-clean" onclick="toggleCleanChartMode()" style="border-color:#fbbf24; color:#fbbf24;" title="Hide all overlays (Shortcut: C)">🧹 Clean</span>
+            <span class="toggle-chip active" id="tog-hma" onclick="toggleOverlay('hma')" title="Fast HMA(9) Cyan & Slow HMA(21) Rose"><span class="swatch-dot" style="background:#22d3ee;"></span>HMA 9/21</span>
+            <span class="toggle-chip active" id="tog-dc" onclick="toggleOverlay('dc')" title="Fast Donchian(10) Entry + Donchian(5) Exit"><span class="swatch-dot" style="background:#fbbf24;"></span>Donchian 10/5</span>
+            <span class="toggle-chip active" id="tog-st" onclick="toggleOverlay('st')" title="SuperTrend(10, 2.5) Structural Regime"><span class="swatch-dot" style="background:#10b981;"></span>SuperTrend</span>
+            <span class="toggle-chip" id="tog-tpo" onclick="toggleOverlay('tpo')" title="Steidlmayer TPO 70% Value Area (VAH/POC/VAL)"><span class="swatch-dot" style="background:#e879f9;"></span>TPO VA</span>
+            <span class="toggle-chip" id="tog-ema" onclick="toggleOverlay('ema')"><span class="swatch-dot" style="background:#38bdf8;"></span>EMA 20/50/200</span>
+            <span class="toggle-chip" id="tog-bb" onclick="toggleOverlay('bb')"><span class="swatch-dot" style="background:#94a3b8;"></span>Bollinger</span>
           </div>
         </div>
       </div>
 
       <div class="charts-wrapper">
+        <div class="chart-legend mono" id="chart-legend"></div>
         <div id="main-chart"></div>
-        <div class="entry-vline-overlay" id="entry-vline"></div>
         <div class="subchart-header">
-          <span class="mono" id="subchart-title">RSI (14) Oscillator & Momentum</span>
+          <span class="mono" id="subchart-title">Elliott Wave Oscillator EWO (5, 35)</span>
           <div style="display:flex; gap:6px;">
             <span class="toggle-chip active" id="tog-sub-ewo" onclick="switchSubchart('ewo')" title="ATR-Normalized Elliott Wave Oscillator (5, 35)">EWO (5,35)</span>
             <span class="toggle-chip" id="tog-sub-macd" onclick="switchSubchart('macd')" title="MACD (12,26,9) + 2nd-Derivative Acceleration">MACD + Δ²H</span>
@@ -1200,7 +1441,15 @@
         <div class="card">
           <div class="card-title">
             <span>ATR Trade Planner & Position Sizer</span>
-            <span class="mono" id="ticket-direction-badge">LONG</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div class="stop-mode-pills" id="ticket-stop-pills">
+                <button class="stop-pill" data-mode="D1" onclick="quickSetStopMode('D1')">D1 ATR</button>
+                <button class="stop-pill" data-mode="H4" onclick="quickSetStopMode('H4')">H4 ATR</button>
+                <button class="stop-pill" data-mode="H4_HMA" onclick="quickSetStopMode('H4_HMA')">HMA21</button>
+              </div>
+              <button class="pill" onclick="copyFullTicket()" style="padding:2px 7px; font-size:10px;" title="Copy full trade ticket to clipboard">📋 Copy</button>
+              <span class="mono" id="ticket-direction-badge">LONG</span>
+            </div>
           </div>
           <div class="ticket-grid mono" id="ticket-main-grid"></div>
           <div class="tp-ladder mono" id="ticket-tp-ladder"></div>
@@ -1209,6 +1458,7 @@
     </div>
 
   </div>
+  <div class="toast-msg" id="toast-msg"></div>
 
   <script>
     // Global State
@@ -1224,15 +1474,18 @@
     let acknowledgedPairs = new Set();
     let previousLivePrices = {};
     let liveTickDirections = {};
-    let currentEntryAnchorTime = null;
-    let currentEntryLabelText = "";
-    let currentEntryIsLong = true;
+    let liveTickTimers = {};
+    let trackerSubFilter = "all"; // "all" | "active" | "closed"
+    let isLogScale = true;
+    let isChartFullscreen = false;
+    const CHART_RIGHT_INDENT_BARS = 18;
 
     // Chart Overlays State
     let cleanChartMode = false;
     let savedOverlayState = null;
     let showHMA = true;
-    let showDonchianST = true;
+    let showDonchian = true;
+    let showSuperTrend = true;
     let showTPO = false;
     let showEMA = false;
     let showBB = false;
@@ -1243,6 +1496,31 @@
     let countdownRemaining = 60;
     let countdownTimerId = null;
     let liveQuoteStreamTimerId = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast-msg");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._tid);
+      el._tid = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label || text}`));
+      } else {
+        showToast(`${label || "Value"}: ${text}`);
+      }
+    }
+
+    function markLiveTick(pair, dir) {
+      liveTickDirections[pair] = dir;
+      if (liveTickTimers[pair]) clearTimeout(liveTickTimers[pair]);
+      liveTickTimers[pair] = setTimeout(() => {
+        delete liveTickDirections[pair];
+      }, 1600);
+    }
 
     function startLiveQuoteStreamer() {
       if (liveQuoteStreamTimerId) clearInterval(liveQuoteStreamTimerId);
@@ -1258,7 +1536,7 @@
             const q = quotes[p.pair];
             if (q && q.price !== undefined) {
               if (p.price !== q.price) {
-                liveTickDirections[p.pair] = q.price > p.price ? "up" : "down";
+                markLiveTick(p.pair, q.price > p.price ? "up" : "down");
                 p.price = q.price;
                 p.change_d1_pct = q.change_d1_pct;
                 if (p.trade_plan) p.trade_plan.entry_price = q.price;
@@ -1404,7 +1682,7 @@
           borderColor: '#1e293b',
           timeVisible: true,
           secondsVisible: false,
-          rightOffset: 10,
+          rightOffset: CHART_RIGHT_INDENT_BARS,
           shiftVisibleRangeOnNewBar: false,
         },
       });
@@ -1457,23 +1735,25 @@
         timeScale: {
           borderColor: '#1e293b',
           visible: false,
-          rightOffset: 10,
+          rightOffset: CHART_RIGHT_INDENT_BARS,
           shiftVisibleRangeOnNewBar: false,
         },
       });
 
       rsiSeries = subChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false, visible: false });
+      rsiSeries.createPriceLine({ price: 70, color: 'rgba(239, 68, 68, 0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
+      rsiSeries.createPriceLine({ price: 50, color: 'rgba(148, 163, 184, 0.35)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
+      rsiSeries.createPriceLine({ price: 30, color: 'rgba(16, 185, 129, 0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });
       macdHistSeries = subChart.addHistogramSeries({ priceLineVisible: false, visible: false });
+      macdHistSeries.createPriceLine({ price: 0, color: 'rgba(148, 163, 184, 0.35)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
       macdLineSeries = subChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false, visible: false });
       macdSigSeries = subChart.addLineSeries({ color: '#f59e0b', lineWidth: 1.5, priceLineVisible: false, visible: false });
       ewoSeries = subChart.addHistogramSeries({ priceLineVisible: false, visible: true });
+      ewoSeries.createPriceLine({ price: 0, color: 'rgba(148, 163, 184, 0.35)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
 
       // Smooth 60fps visible logical range & crosshair synchronization between main chart and subchart
       let isSyncingRange = false;
-      let vlineRafId = null;
       mainChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-        if (vlineRafId) cancelAnimationFrame(vlineRafId);
-        vlineRafId = requestAnimationFrame(updateEntryVerticalLinePosition);
         if (isSyncingRange || !range) return;
         isSyncingRange = true;
         subChart.timeScale().setVisibleLogicalRange(range);
@@ -1489,11 +1769,11 @@
       window.addEventListener("resize", () => {
         mainChart.applyOptions({ width: mainEl.clientWidth });
         subChart.applyOptions({ width: subEl.clientWidth });
-        updateEntryVerticalLinePosition();
       });
 
       let isSyncingCrosshair = false;
       mainChart.subscribeCrosshairMove((param) => {
+        updateChartLegend(param);
         if (isSyncingCrosshair) return;
         if (!param || !param.time || !param.point || !param.sourceEvent) {
           if (!param || !param.time) {
@@ -1553,14 +1833,18 @@
       const grid = document.getElementById("ccy-strength-grid");
       grid.innerHTML = cs.ranked.map(item => {
         const s = item.composite_score;
+        const vel = item.velocity || 0;
+        const quad = item.quadrant || "";
         const color = s >= 25 ? "var(--bull)" : (s <= -25 ? "var(--bear)" : "var(--warn)");
+        const velColor = vel >= 4 ? "var(--bull)" : (vel <= -4 ? "var(--bear)" : "var(--text-dim)");
+        const velArrow = vel >= 4 ? "↗" : (vel <= -4 ? "↘" : "→");
         const pct = Math.min(100, Math.max(8, Math.round((s + 100) / 2)));
         const activeClass = searchQuery === item.currency ? "active" : "";
         return `
-          <div class="ccy-card ${activeClass}" onclick="filterByCurrency('${item.currency}')" title="Click to filter ${item.currency} pairs">
+          <div class="ccy-card ${activeClass}" onclick="filterByCurrency('${item.currency}')" title="${item.currency} (${quad}) • H4-D1 Velocity: ${vel >= 0 ? '+' : ''}${vel.toFixed(1)} • Click to filter">
             <div class="ccy-top">
               <span class="ccy-name">${item.rank}. ${item.currency}</span>
-              <span class="ccy-score mono" style="color:${color}">${s >= 0 ? '+' : ''}${s.toFixed(1)}</span>
+              <span class="ccy-score mono" style="color:${color}">${s >= 0 ? '+' : ''}${s.toFixed(1)} <span style="color:${velColor}; font-size:10px;">${velArrow}</span></span>
             </div>
             <div class="ccy-bar-track">
               <div class="ccy-bar-fill" style="width:${pct}%; background:${color};"></div>
@@ -1568,7 +1852,7 @@
             <div class="ccy-sub mono">
               <span>H4:${item.h4_score >= 0 ? '+' : ''}${item.h4_score.toFixed(0)}</span>
               <span>D1:${item.d1_score >= 0 ? '+' : ''}${item.d1_score.toFixed(0)}</span>
-              <span>W1:${item.w1_score >= 0 ? '+' : ''}${item.w1_score.toFixed(0)}</span>
+              <span>${quad ? quad.slice(0, 4) : 'W1:' + item.w1_score.toFixed(0)}</span>
             </div>
           </div>
         `;
@@ -1583,6 +1867,26 @@
           </span>
         `;
       }).join("");
+
+      // Net G8 Currency Exposure Strip across active tracked trades
+      const expStrip = document.getElementById("net-exposure-strip");
+      const netExp = (screenerData.tracker && screenerData.tracker.summary && screenerData.tracker.summary.net_currency_exposure) || {};
+      const entries = Object.entries(netExp);
+      if (expStrip) {
+        if (entries.length === 0) {
+          expStrip.style.display = "none";
+        } else {
+          expStrip.style.display = "flex";
+          expStrip.innerHTML = `<span style="color:var(--text-dim); font-size:10.5px;">ACTIVE NET G8 EXPOSURE:</span>` +
+            entries.map(([ccy, net]) => {
+              const isWarn = Math.abs(net) >= 2;
+              const cls = isWarn ? "exp-chip warn" : "exp-chip";
+              const sign = net > 0 ? `+${net}` : `${net}`;
+              const color = isWarn ? "" : (net > 0 ? "color:var(--bull);" : "color:var(--bear);");
+              return `<span class="${cls}" style="${color}" onclick="filterByCurrency('${ccy}')" title="Net active tracked positions in ${ccy}">${isWarn ? '⚠ ' : ''}${ccy} ${sign}</span>`;
+            }).join("");
+        }
+      }
     }
 
     function getFilteredAndSortedPairs() {
@@ -1623,7 +1927,6 @@
           case "pair": va = a.pair; vb = b.pair; return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
           case "price": va = a.price; vb = b.price; break;
           case "change": va = a.change_d1_pct; vb = b.change_d1_pct; break;
-          case "hma_trigger": va = a.hma_h4_boost || 0; vb = b.hma_h4_boost || 0; break;
           case "h4": va = a.h4.total_score; vb = b.h4.total_score; break;
           case "d1": va = a.d1.total_score; vb = b.d1.total_score; break;
           case "w1": va = a.w1.total_score; vb = b.w1.total_score; break;
@@ -1632,6 +1935,9 @@
           case "rsi": va = a.d1.indicators.rsi14; vb = b.d1.indicators.rsi14; break;
           case "confluence": va = a.confluence ? 1 : 0; vb = b.confluence ? 1 : 0; break;
           case "watchlist": va = a.is_watchlist ? 1 : 0; vb = b.is_watchlist ? 1 : 0; break;
+          case "regime":
+            const rRank = r => r.includes("BREAKOUT") ? 3 : (r.includes("SQUEEZE") ? 2 : (r.includes("EXPAND") ? 1 : 0));
+            va = rRank(a.vol_regime || ""); vb = rRank(b.vol_regime || ""); break;
           default: va = a.composite_score; vb = b.composite_score; break;
         }
         return sortAsc ? va - vb : vb - va;
@@ -1684,13 +1990,47 @@
       pairs.forEach(p => {
         const prev = previousLivePrices[p.pair];
         if (prev !== undefined && p.price !== prev) {
-          liveTickDirections[p.pair] = p.price > prev ? "up" : "down";
+          markLiveTick(p.pair, p.price > prev ? "up" : "down");
         }
         previousLivePrices[p.pair] = p.price;
       });
     }
 
+    function updateFilterPillCounts() {
+      if (!screenerData || !screenerData.pairs) return;
+      const all = screenerData.pairs;
+      const activeTrackedExits = new Set(
+        ((screenerData.tracker && screenerData.tracker.signals) || [])
+          .filter(s => s.asap_exit_alert && (s.status === "ACTIVE" || s.status === "TP1_HIT"))
+          .map(s => s.pair)
+      );
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setTxt("pill-all", `All (${all.length})`);
+      setTxt("pill-top5", `★ Top 5 (${all.filter(p => p.top_pick_rank !== 0).length})`);
+      setTxt("pill-early", `⚡ Early (${all.filter(p => p.is_early_entry || p.signal.includes("EARLY")).length})`);
+      setTxt("pill-exit", `⚠ Exits (${all.filter(p => p.asap_exit_flag || activeTrackedExits.has(p.pair)).length})`);
+      setTxt("pill-strong", `★ Strong (${all.filter(p => p.signal === "STRONG BUY" || p.signal === "STRONG SELL" || p.signal.includes("EARLY")).length})`);
+      setTxt("pill-conf", `MTF Conf (${all.filter(p => p.confluence).length})`);
+      setTxt("pill-sqz", `Squeeze (${all.filter(p => p.vol_regime.includes("SQUEEZE") || p.vol_regime.includes("BREAKOUT")).length})`);
+      setTxt("pill-watch", `★ Watch (${all.filter(p => p.is_watchlist).length})`);
+    }
+
+    function updateSortHeaderArrows() {
+      const ths = document.querySelectorAll("#screener-table-view thead th[data-sort]");
+      ths.forEach(th => {
+        if (!th.dataset.baseLabel) th.dataset.baseLabel = th.innerHTML;
+        const field = th.dataset.sort;
+        if (field === sortField && th.dataset.baseLabel !== "Signal") {
+          th.innerHTML = `${th.dataset.baseLabel} <span style="color:var(--accent)">${sortAsc ? '▲' : '▼'}</span>`;
+        } else {
+          th.innerHTML = th.dataset.baseLabel;
+        }
+      });
+    }
+
     function renderScreenerTable() {
+      updateFilterPillCounts();
+      updateSortHeaderArrows();
       const rows = getFilteredAndSortedPairs();
       const tbody = document.getElementById("screener-tbody");
 
@@ -1740,29 +2080,117 @@
       }).join("");
     }
 
+    function buildEquityCurveSvg(points) {
+      if (!points || points.length < 2) {
+        return `<span style="font-size:10.5px; color:var(--text-dim);">Equity Curve: awaiting ≥2 closed trades</span>`;
+      }
+      const W = 210, H = 36, pad = 4;
+      const vals = [0, ...points.map(p => p.cum_r)];
+      const minV = Math.min(...vals, 0);
+      const maxV = Math.max(...vals, 0.5);
+      const span = Math.max(maxV - minV, 0.1);
+      const coords = vals.map((v, i) => {
+        const x = pad + (i / (vals.length - 1)) * (W - pad * 2);
+        const y = H - pad - ((v - minV) / span) * (H - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const zeroY = (H - pad - ((0 - minV) / span) * (H - pad * 2)).toFixed(1);
+      const finalR = vals[vals.length - 1];
+      const stroke = finalR >= 0 ? "#10b981" : "#ef4444";
+      return `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:10px; color:var(--text-muted);">REALIZED R CURVE</span>
+          <svg width="${W}" height="${H}" style="background:var(--bg-base); border:1px solid var(--border); border-radius:5px;">
+            <line x1="${pad}" y1="${zeroY}" x2="${W - pad}" y2="${zeroY}" stroke="#334155" stroke-dasharray="2,2" stroke-width="1"/>
+            <polyline fill="none" stroke="${stroke}" stroke-width="1.8" points="${coords}"/>
+          </svg>
+          <span class="mono" style="font-size:11px; font-weight:700; color:${stroke};">${finalR >= 0 ? '+' : ''}${finalR.toFixed(2)}R</span>
+        </div>
+      `;
+    }
+
+    function setTrackerSubFilter(mode) {
+      trackerSubFilter = mode;
+      ["all", "active", "closed"].forEach(m => {
+        const el = document.getElementById(`trk-tab-${m}`);
+        if (el) el.classList.toggle("active", m === mode);
+      });
+      renderTrackerTable();
+    }
+
     function renderTrackerTable() {
       if (!screenerData || !screenerData.tracker) return;
       const summary = screenerData.tracker.summary;
-      const signals = screenerData.tracker.signals || [];
+      const allSignals = screenerData.tracker.signals || [];
 
       const pillBtn = document.getElementById("pill-tracker");
       if (pillBtn) {
         pillBtn.textContent = `📊 Performance Log (${summary.total_tracked})`;
       }
 
-      const statsEl = document.getElementById("tracker-stats-pill");
-      if (statsEl) {
-        statsEl.innerHTML =
-          `Active: <b>${summary.active_count}</b> &nbsp;|&nbsp; ` +
-          `TP Achieved: <b class="bull-text">${summary.win_count}</b> &nbsp;|&nbsp; ` +
-          `SL Reached: <b class="bear-text">${summary.loss_count}</b> &nbsp;|&nbsp; ` +
-          `Win Rate: <b>${summary.win_rate_pct}%</b>`;
+      // Render 4-card KPI Strip
+      const kpiEl = document.getElementById("tracker-kpi-grid");
+      if (kpiEl) {
+        const totR = summary.total_r || 0;
+        const netUsd = (summary.realized_usd || 0) + (summary.floating_usd || 0);
+        const totRColor = totR >= 0 ? "var(--bull)" : "var(--bear)";
+        const netUsdColor = netUsd >= 0 ? "var(--bull)" : "var(--bear)";
+        kpiEl.innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-label">Total Net R</div>
+            <div class="kpi-val" style="color:${totRColor}">${totR >= 0 ? '+' : ''}${totR.toFixed(2)}R</div>
+            <div class="kpi-sub">Realized: ${(summary.realized_r || 0) >= 0 ? '+' : ''}${(summary.realized_r || 0).toFixed(2)}R • Open: ${(summary.floating_r || 0) >= 0 ? '+' : ''}${(summary.floating_r || 0).toFixed(2)}R</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Net P&L ($)</div>
+            <div class="kpi-val" style="color:${netUsdColor}">${netUsd >= 0 ? '+' : ''}$${netUsd.toFixed(0)}</div>
+            <div class="kpi-sub">Closed: $${(summary.realized_usd || 0).toFixed(0)} • Open: $${(summary.floating_usd || 0).toFixed(0)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Win Rate (Closed)</div>
+            <div class="kpi-val">${summary.win_rate_pct}%</div>
+            <div class="kpi-sub">${summary.win_count}W / ${summary.loss_count}L (${summary.active_count} Active, ${summary.tp1_hit_open_count} TP1)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Profit Factor / Avg R</div>
+            <div class="kpi-val" style="color:var(--accent)">${(summary.profit_factor || 0).toFixed(2)}x <span style="font-size:12px; color:var(--text-muted)">/ ${(summary.avg_r || 0) >= 0 ? '+' : ''}${(summary.avg_r || 0).toFixed(2)}R</span></div>
+            <div class="kpi-sub">BE Locks: ${summary.win_be_count || 0} • Reversals: ${summary.closed_reversal_count || 0}</div>
+          </div>
+        `;
       }
+
+      // Render Equity Curve + Direction/Trigger Breakdown Pills
+      const anaBar = document.getElementById("tracker-analytics-bar");
+      if (anaBar) {
+        const byDir = summary.by_direction || {};
+        const byTrig = summary.by_trigger || {};
+        const dirPills = ["LONG", "SHORT"].map(d => {
+          const st = byDir[d] || { wins: 0, losses: 0, win_rate_pct: 0, realized_r: 0 };
+          const col = d === "LONG" ? "var(--bull)" : "var(--bear)";
+          return `<span class="stat-chip mono"><b style="color:${col}">${d}</b>: ${st.wins}W-${st.losses}L (${st.win_rate_pct}%, ${st.realized_r >= 0 ? '+' : ''}${st.realized_r}R)</span>`;
+        }).join("");
+        const trigPills = ["HMA", "DONCHIAN", "SUPERTREND"].map(t => {
+          const st = byTrig[t] || { wins: 0, losses: 0, closed: 0 };
+          if (!st.closed) return "";
+          return `<span class="stat-chip mono">${t}: ${st.wins}W-${st.losses}L</span>`;
+        }).join("");
+        anaBar.innerHTML = `
+          <div class="analytics-pills">${dirPills}${trigPills}</div>
+          ${buildEquityCurveSvg(summary.equity_curve || [])}
+        `;
+      }
+
+      const signals = allSignals.filter(s => {
+        const isOpen = (s.status === "ACTIVE" || s.status === "TP1_HIT");
+        if (trackerSubFilter === "active") return isOpen;
+        if (trackerSubFilter === "closed") return !isOpen;
+        return true;
+      });
 
       const tbody = document.getElementById("tracker-tbody");
       if (!tbody) return;
       if (signals.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:var(--text-muted);">No Strong Signals recorded yet. Strong Buy (≥60) and Strong Sell (≤-60) recommendations are automatically logged here and in <b>strong_signals_tracker_v2.csv</b>.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:24px; color:var(--text-muted);">No matching signals in this view. Strong Buy (≥60) and Strong Sell (≤-60) recommendations are automatically logged here and in <b>strong_signals_tracker_v2.csv</b>.</td></tr>`;
         return;
       }
 
@@ -1770,44 +2198,58 @@
         const pairMeta = screenerData.pairs.find(p => p.pair === s.pair);
         const dec = pairMeta ? pairMeta.decimals : 5;
         const isSel = (s.pair === selectedPair && s.id === selectedTrackedSignalId) ? "selected" : "";
+        const isOpen = (s.status === "ACTIVE" || s.status === "TP1_HIT");
         const isFreshBar = (s.status === "ACTIVE") && (s.bars_elapsed_h4 === 0) && isPairFlashingNewEntry(pairMeta);
-        const flashClass = (s.asap_exit_alert && (s.status === "ACTIVE" || s.status === "TP1_HIT"))
+        const flashClass = (s.asap_exit_alert && isOpen)
           ? "flash-asap-exit"
           : (isFreshBar ? (s.direction === "LONG" ? "flash-new-long" : "flash-new-short") : "");
 
         let outcomeBadge = "";
         if (s.status === "WIN_TP2") {
-          outcomeBadge = `<span class="signal-badge sig-strong-buy">★ Take Profit Achieved (WIN)</span>`;
+          outcomeBadge = `<span class="signal-badge sig-strong-buy">★ TP2 Achieved (WIN)</span>`;
+        } else if (s.status === "WIN_BE") {
+          outcomeBadge = `<span class="signal-badge sig-buy">★ BE Protected (+0.1R)</span>`;
         } else if (s.status === "LOSS_SL") {
-          outcomeBadge = `<span class="signal-badge sig-strong-sell">✖ Stop Loss Reached (LOSS)</span>`;
+          outcomeBadge = `<span class="signal-badge sig-strong-sell">✖ Stop Loss (LOSS)</span>`;
+        } else if (s.status === "CLOSED_REVERSAL") {
+          outcomeBadge = `<span class="signal-badge sig-neutral">↺ Signal Reversal</span>`;
         } else if (s.asap_exit_alert && s.asap_exit_reason) {
-          outcomeBadge = `<span class="exit-warn-tag" style="font-size:11px; padding:3px 8px;">${s.asap_exit_reason}</span>`;
+          outcomeBadge = `<span class="exit-warn-tag" style="font-size:10.5px; padding:3px 7px;">${s.asap_exit_reason}</span>`;
         } else if (s.status === "TP1_HIT") {
-          outcomeBadge = `<span class="signal-badge sig-buy">✓ TP1 Reached (Trail: ${s.trailing_stop_price ? s.trailing_stop_price.toFixed(dec) : '-'})</span>`;
+          outcomeBadge = `<span class="signal-badge sig-buy">✓ TP1 Hit (BE Locked • Trail: ${s.trailing_stop_price ? s.trailing_stop_price.toFixed(dec) : '-'})</span>`;
+        } else if (s.asap_exit_reason && s.asap_exit_reason.includes("STAGNANT")) {
+          outcomeBadge = `<span class="hma-badge hma-pullback">${s.asap_exit_reason}</span>`;
         } else {
-          outcomeBadge = `<span class="hma-badge hma-pullback">● Active (DC5 Trail: ${s.trailing_stop_price ? s.trailing_stop_price.toFixed(dec) : '-'})</span>`;
+          outcomeBadge = `<span class="hma-badge hma-pullback">● Active (Trail: ${s.trailing_stop_price ? s.trailing_stop_price.toFixed(dec) : '-'})</span>`;
         }
 
         const liveSpot = pairMeta ? pairMeta.price : s.current_h4_price;
-        const curOrExit = (s.status === "WIN_TP2" || s.status === "LOSS_SL") ? s.exit_price : liveSpot;
+        const curOrExit = !isOpen ? s.exit_price : liveSpot;
         const tickDir = liveTickDirections[s.pair];
-        const tickClass = (s.status === "ACTIVE" || s.status === "TP1_HIT")
+        const tickClass = isOpen
           ? (tickDir === "up" ? "live-tick-up" : (tickDir === "down" ? "live-tick-down" : ""))
           : "";
+        const pnlColor = s.pnl_r >= 0 ? "bull-text" : "bear-text";
+        const slPips = Math.max(s.stop_loss_pips || 1, 0.1);
+        const mfeR = (s.max_favorable_pips / slPips).toFixed(1);
+        const maeR = (s.max_adverse_pips / slPips).toFixed(1);
 
         return `
           <tr class="${isSel} ${flashClass}" onclick="focusFlashedRecommendation(${s.id}, '${s.pair}')">
             <td>
               <span class="pair-symbol">${s.pair}</span>
-              <span class="signal-badge ${getSignalClass(s.signal_type)}" style="margin-left:6px;">${s.signal_type} (${s.direction})</span>
+              <span class="signal-badge ${getSignalClass(s.signal_type)}" style="margin-left:5px;">${s.signal_type} (${s.direction})</span>
             </td>
-            <td class="mono">${s.entry_time}</td>
+            <td class="mono" style="font-size:11.5px;">${s.entry_time}</td>
             <td class="mono" style="text-align:right; font-weight:700;">${s.entry_price.toFixed(dec)}</td>
             <td class="mono bull-text" style="text-align:right; font-weight:700;">${s.tp2_price.toFixed(dec)}</td>
             <td class="mono bear-text" style="text-align:right; font-weight:700;">${s.stop_loss_price.toFixed(dec)}</td>
             <td class="mono ${tickClass}" style="text-align:right; font-weight:600;">${curOrExit.toFixed(dec)}</td>
+            <td class="mono ${pnlColor}" style="text-align:right; font-weight:700;">${s.pnl_r >= 0 ? '+' : ''}${s.pnl_r.toFixed(2)}R <span style="font-size:10.5px; opacity:0.85;">(${s.pnl_usd >= 0 ? '+' : ''}$${s.pnl_usd.toFixed(0)})</span></td>
+            <td class="mono" style="text-align:right; font-size:11px;"><span class="bull-text">+${mfeR}R</span> / <span class="bear-text">-${maeR}R</span></td>
+            <td class="mono" style="text-align:right; color:var(--text-muted);">${s.bars_elapsed_h4}</td>
             <td>${outcomeBadge}</td>
-            <td class="mono" style="color:var(--text-muted);">${s.exit_time || "-"}</td>
+            <td class="mono" style="color:var(--text-muted); font-size:11.5px;">${s.exit_time || "-"}</td>
           </tr>
         `;
       }).join("");
@@ -1879,6 +2321,8 @@
 
       document.getElementById("chart-pair-title").textContent = `${pair} • ${tf}`;
       if (pairMeta) {
+        const starEl = document.getElementById("chart-star-btn");
+        if (starEl) starEl.classList.toggle("starred", !!pairMeta.is_watchlist);
         document.getElementById("chart-pair-price").textContent = pairMeta.price.toFixed(dec);
         document.getElementById("chart-pair-badge").innerHTML =
           `<span class="signal-badge ${getSignalClass(pairMeta.signal)}">${pairMeta.signal} (${pairMeta.composite_score >= 0 ? '+' : ''}${pairMeta.composite_score.toFixed(1)})</span>`;
@@ -1901,11 +2345,11 @@
         streamTail(candleSeries, data.candles, true);
         streamTail(hma9Series, data.hma9, showHMA && !cleanChartMode);
         streamTail(hma21Series, data.hma21, showHMA && !cleanChartMode);
-        streamTail(dc10UpperSeries, data.dc10_upper, showDonchianST && !cleanChartMode);
-        streamTail(dc10LowerSeries, data.dc10_lower, showDonchianST && !cleanChartMode);
+        streamTail(dc10UpperSeries, data.dc10_upper, showDonchian && !cleanChartMode);
+        streamTail(dc10LowerSeries, data.dc10_lower, showDonchian && !cleanChartMode);
         const dc5TrailPts = (pairMeta && pairMeta.composite_score >= 0) ? data.dc5_lower : data.dc5_upper;
-        streamTail(dc5LowerOrUpperSeries, dc5TrailPts, showDonchianST && !cleanChartMode);
-        streamTail(supertrendSeries, data.supertrend, showDonchianST && !cleanChartMode);
+        streamTail(dc5LowerOrUpperSeries, dc5TrailPts, showDonchian && !cleanChartMode);
+        streamTail(supertrendSeries, data.supertrend, showSuperTrend && !cleanChartMode);
         streamTail(ema20Series, data.ema20, showEMA && !cleanChartMode);
         streamTail(ema50Series, data.ema50, showEMA && !cleanChartMode);
         streamTail(ema200Series, data.ema200, showEMA && !cleanChartMode);
@@ -1919,6 +2363,7 @@
         streamTail(ewoSeries, data.ewo, true);
 
         updateSubchartHeaderTitle(data);
+        updateChartLegend(null);
 
         // Do NOT wipe & recreate series/markers during live tick updates — keep the chart completely still!
         if (savedLogicalRange) {
@@ -1950,51 +2395,78 @@
 
       applyAllChartOverlays(data, pairMeta);
       renderSubchartData(data);
+      updateChartLegend(null);
 
-      // Reset both X (time) and Y (price) scales with breathing room on the right hand axis
-      mainChart.priceScale('right').applyOptions({
-        autoScale: true,
-        mode: LightweightCharts.PriceScaleMode.Logarithmic,
-      });
-      subChart.priceScale('right').applyOptions({ autoScale: true });
-      const totalBars = (data.candles || []).length;
-      if (totalBars > 10) {
-        const visibleBars = Math.min(totalBars, 115);
-        const initialRange = {
-          from: Math.max(0, totalBars - visibleBars),
-          to: (totalBars - 1) + 10, // 10-bar empty buffer on the right before the Y-axis
-        };
-        mainChart.timeScale().setVisibleLogicalRange(initialRange);
-        subChart.timeScale().setVisibleLogicalRange(initialRange);
-      } else {
-        mainChart.timeScale().fitContent();
-      }
-      setTimeout(updateEntryVerticalLinePosition, 30);
+      // Reset both X (time) and Y (price) scales with generous left-indent away from right Y-axis
+      resetChartViewport();
+      requestAnimationFrame(() => resetChartViewport());
 
       if (pairMeta) {
         renderInspectorPanels(pairMeta, data);
       }
     }
 
-    function updateEntryVerticalLinePosition() {
-      const vlineEl = document.getElementById("entry-vline");
-      const mainEl = document.getElementById("main-chart");
-      if (!vlineEl || !mainChart || !showTradeLevels || !currentEntryAnchorTime) {
-        if (vlineEl) vlineEl.style.display = "none";
-        return;
+    function resetChartViewport() {
+      if (!mainChart || !lastChartPayload) return;
+      mainChart.priceScale('right').applyOptions({
+        autoScale: true,
+        mode: isLogScale ? LightweightCharts.PriceScaleMode.Logarithmic : LightweightCharts.PriceScaleMode.Normal,
+      });
+      subChart.priceScale('right').applyOptions({ autoScale: true });
+      const totalBars = (lastChartPayload.candles || []).length;
+      if (totalBars > 0) {
+        const visibleBars = Math.min(totalBars, 110);
+        const initialRange = {
+          from: Math.max(0, totalBars - visibleBars),
+          to: (totalBars - 1) + CHART_RIGHT_INDENT_BARS,
+        };
+        mainChart.timeScale().setVisibleLogicalRange(initialRange);
+        subChart.timeScale().setVisibleLogicalRange(initialRange);
       }
+    }
 
-      const x = mainChart.timeScale().timeToCoordinate(currentEntryAnchorTime);
-      const chartWidth = mainEl ? mainEl.clientWidth - 78 : 800;
-      if (x === null || x < 4 || x > chartWidth) {
-        vlineEl.style.display = "none";
-        return;
+    function updateChartLegend(param) {
+      const el = document.getElementById("chart-legend");
+      if (!el || !lastChartPayload || !lastChartPayload.candles || lastChartPayload.candles.length === 0) return;
+      const dec = lastChartPayload.decimals || 5;
+      let bar = null;
+      let hma9Val = null, hma21Val = null, stVal = null;
+
+      if (param && param.time && param.seriesData) {
+        bar = param.seriesData.get(candleSeries);
+        const h9 = param.seriesData.get(hma9Series);
+        const h21 = param.seriesData.get(hma21Series);
+        const st = param.seriesData.get(supertrendSeries);
+        if (h9 && h9.value !== undefined) hma9Val = h9.value;
+        if (h21 && h21.value !== undefined) hma21Val = h21.value;
+        if (st && st.value !== undefined) stVal = st.value;
       }
-
-      const borderColor = currentEntryIsLong ? "#10b981" : "#ef4444";
-      vlineEl.style.borderLeftColor = borderColor;
-      vlineEl.style.left = `${Math.round(x)}px`;
-      vlineEl.style.display = "block";
+      if (!bar) {
+        bar = lastChartPayload.candles[lastChartPayload.candles.length - 1];
+        if (lastChartPayload.hma9 && lastChartPayload.hma9.length) hma9Val = lastChartPayload.hma9[lastChartPayload.hma9.length - 1].value;
+        if (lastChartPayload.hma21 && lastChartPayload.hma21.length) hma21Val = lastChartPayload.hma21[lastChartPayload.hma21.length - 1].value;
+        if (lastChartPayload.supertrend && lastChartPayload.supertrend.length) stVal = lastChartPayload.supertrend[lastChartPayload.supertrend.length - 1].value;
+      }
+      if (!bar || bar.open === undefined) return;
+      const isUp = bar.close >= bar.open;
+      const cCol = isUp ? "#10b981" : "#ef4444";
+      let indRow = "";
+      if (!cleanChartMode) {
+        const parts = [];
+        if (showHMA && hma9Val != null) parts.push(`<span style="color:#22d3ee">HMA9: ${hma9Val.toFixed(dec)}</span>`);
+        if (showHMA && hma21Val != null) parts.push(`<span style="color:#f43f5e">HMA21: ${hma21Val.toFixed(dec)}</span>`);
+        if (showSuperTrend && stVal != null) parts.push(`<span style="color:#10b981">ST: ${stVal.toFixed(dec)}</span>`);
+        if (parts.length) indRow = `<div class="legend-row">${parts.join("")}</div>`;
+      }
+      el.innerHTML = `
+        <div class="legend-row">
+          <span>O <b style="color:${cCol}">${bar.open.toFixed(dec)}</b></span>
+          <span>H <b style="color:${cCol}">${bar.high.toFixed(dec)}</b></span>
+          <span>L <b style="color:${cCol}">${bar.low.toFixed(dec)}</b></span>
+          <span>C <b style="color:${cCol}">${bar.close.toFixed(dec)}</b></span>
+        </div>
+        ${indRow}
+      `;
     }
 
     function drawTradeLevelLines(tp, trackedSignals, candles, dec) {
@@ -2005,10 +2477,8 @@
       if (recEntryRaySeries) recEntryRaySeries.setData([]);
       if (recTpRaySeries) recTpRaySeries.setData([]);
       if (recSlRaySeries) recSlRaySeries.setData([]);
-      currentEntryAnchorTime = null;
 
       if (!showTradeLevels || cleanChartMode) {
-        updateEntryVerticalLinePosition();
         return;
       }
 
@@ -2025,15 +2495,12 @@
 
       if (activeSig && candles && candles.length > 0) {
         const entryBarTime = snapTimestampToCandle(candles, activeSig.entry_ts);
-        const isClosed = (activeSig.status === "WIN_TP2" || activeSig.status === "LOSS_SL") && activeSig.exit_ts > 0;
+        const isClosed = (activeSig.status === "WIN_TP2" || activeSig.status === "WIN_BE" || activeSig.status === "LOSS_SL" || activeSig.status === "CLOSED_REVERSAL") && activeSig.exit_ts > 0;
         const endBarTime = isClosed
           ? snapTimestampToCandle(candles, activeSig.exit_ts)
           : candles[candles.length - 1].time;
 
         if (entryBarTime) {
-          currentEntryAnchorTime = entryBarTime;
-          currentEntryIsLong = activeSig.direction === "LONG";
-
           // Build forward-going rays from the entry candle forward to current 4H bar (or exit bar if SL/TP hit)
           const entryPts = [];
           const tpPts = [];
@@ -2056,6 +2523,9 @@
           { price: activeSig.stop_loss_price, color: '#ef4444', title: `SL`, lineStyle: 2 },
           { price: activeSig.tp2_price, color: '#10b981', title: `TARGET (TP)`, lineStyle: 2 },
         ];
+        if (!isClosed && activeSig.trailing_stop_price > 0) {
+          trackedLines.push({ price: activeSig.trailing_stop_price, color: '#f59e0b', title: `DC5 TRAIL`, lineStyle: 1 });
+        }
         trackedLines.forEach(cfg => {
           const pl = candleSeries.createPriceLine({
             price: cfg.price,
@@ -2068,11 +2538,9 @@
           activePriceLines.push(pl);
         });
 
-        updateEntryVerticalLinePosition();
         return;
       }
 
-      updateEntryVerticalLinePosition();
       if (!tp) return;
 
       const lines = [
@@ -2097,7 +2565,14 @@
 
     function snapTimestampToCandle(candles, targetTs) {
       if (!candles || candles.length === 0 || !targetTs) return null;
-      let bestTime = candles[candles.length - 1].time;
+      const firstTime = candles[0].time;
+      const lastTime = candles[candles.length - 1].time;
+      const barStep = candles.length >= 2 ? Math.abs(candles[1].time - candles[0].time) : 14400;
+      // Do not clamp out-of-range dates onto the edge candles
+      if (targetTs < firstTime - barStep || targetTs > lastTime + barStep) {
+        return null;
+      }
+      let bestTime = lastTime;
       let bestDiff = Infinity;
       for (const c of candles) {
         const d = Math.abs(c.time - targetTs);
@@ -2140,20 +2615,41 @@
       const isLongBias = !pm || pm.composite_score >= 0;
       const dc5TrailPts = isLongBias ? (data.dc5_lower || []) : (data.dc5_upper || []);
 
-      hma9Series.setData((showHMA && !cleanChartMode) ? (data.hma9 || []) : []);
-      hma21Series.setData((showHMA && !cleanChartMode) ? (data.hma21 || []) : []);
+      const hmaVis = showHMA && !cleanChartMode;
+      const dcVis = showDonchian && !cleanChartMode;
+      const stVis = showSuperTrend && !cleanChartMode;
+      const emaVis = showEMA && !cleanChartMode;
+      const bbVis = showBB && !cleanChartMode;
 
-      dc10UpperSeries.setData((showDonchianST && !cleanChartMode) ? (data.dc10_upper || []) : []);
-      dc10LowerSeries.setData((showDonchianST && !cleanChartMode) ? (data.dc10_lower || []) : []);
-      dc5LowerOrUpperSeries.setData((showDonchianST && !cleanChartMode) ? dc5TrailPts : []);
-      supertrendSeries.setData((showDonchianST && !cleanChartMode) ? (data.supertrend || []) : []);
+      // Always keep data populated and toggle via visible option so Lightweight Charts never loses priceScale/timeScale state
+      hma9Series.applyOptions({ visible: hmaVis });
+      hma21Series.applyOptions({ visible: hmaVis });
+      if (data.hma9) hma9Series.setData(data.hma9);
+      if (data.hma21) hma21Series.setData(data.hma21);
 
-      ema20Series.setData((showEMA && !cleanChartMode) ? (data.ema20 || []) : []);
-      ema50Series.setData((showEMA && !cleanChartMode) ? (data.ema50 || []) : []);
-      ema200Series.setData((showEMA && !cleanChartMode) ? (data.ema200 || []) : []);
+      dc10UpperSeries.applyOptions({ visible: dcVis });
+      dc10LowerSeries.applyOptions({ visible: dcVis });
+      dc5LowerOrUpperSeries.applyOptions({ visible: dcVis });
+      supertrendSeries.applyOptions({ visible: stVis });
+      if (data.dc10_upper) dc10UpperSeries.setData(data.dc10_upper);
+      if (data.dc10_lower) dc10LowerSeries.setData(data.dc10_lower);
+      if (dc5TrailPts) dc5LowerOrUpperSeries.setData(dc5TrailPts);
+      if (data.supertrend) supertrendSeries.setData(data.supertrend);
 
-      bbUpperSeries.setData((showBB && !cleanChartMode) ? (data.bb_upper || []) : []);
-      bbLowerSeries.setData((showBB && !cleanChartMode) ? (data.bb_lower || []) : []);
+      ema20Series.applyOptions({ visible: emaVis });
+      ema50Series.applyOptions({ visible: emaVis });
+      ema200Series.applyOptions({ visible: emaVis });
+      if (data.ema20) ema20Series.setData(data.ema20);
+      if (data.ema50) ema50Series.setData(data.ema50);
+      if (data.ema200) ema200Series.setData(data.ema200);
+
+      bbUpperSeries.applyOptions({ visible: bbVis });
+      bbLowerSeries.applyOptions({ visible: bbVis });
+      if (data.bb_upper) bbUpperSeries.setData(data.bb_upper);
+      if (data.bb_lower) bbLowerSeries.setData(data.bb_lower);
+
+      candleSeries.applyOptions({ visible: true });
+      mainChart.priceScale('right').applyOptions({ autoScale: true });
 
       drawTradeLevelLines(data.trade_plan, data.tracked_signals, data.candles || [], data.decimals);
       drawTpoLevelLines(data.tpo_levels);
@@ -2167,8 +2663,22 @@
         return;
       }
 
+      // Show markers for the selected trade (or active trade) so arrows align 1:1 with the dotted vertical entry line
+      let targetSignals = [];
+      if (selectedTrackedSignalId !== null) {
+        const sel = trackedSignals.find(s => s.id === selectedTrackedSignalId);
+        if (sel) targetSignals = [sel];
+      }
+      if (targetSignals.length === 0) {
+        targetSignals = trackedSignals.filter(s => s.status === "ACTIVE" || s.status === "TP1_HIT");
+      }
+      if (targetSignals.length === 0) {
+        // Fall back to the most recent tracked recommendation (e.g. WIN_TP2) so its entry date arrow still displays
+        targetSignals = [trackedSignals[0]];
+      }
+
       const markers = [];
-      trackedSignals.forEach(sig => {
+      targetSignals.forEach(sig => {
         const entryBarTime = snapTimestampToCandle(candles, sig.entry_ts);
         if (entryBarTime) {
           const isLong = sig.direction === "LONG";
@@ -2177,17 +2687,20 @@
             position: isLong ? "belowBar" : "aboveBar",
             color: isLong ? "#10b981" : "#ef4444",
             shape: isLong ? "arrowUp" : "arrowDown",
+            text: "",
           });
         }
-        if ((sig.status === "WIN_TP2" || sig.status === "LOSS_SL") && sig.exit_ts > 0) {
+        if ((sig.status === "WIN_TP2" || sig.status === "WIN_BE" || sig.status === "LOSS_SL" || sig.status === "CLOSED_REVERSAL") && sig.exit_ts > 0) {
           const exitBarTime = snapTimestampToCandle(candles, sig.exit_ts);
           if (exitBarTime) {
-            const isWin = sig.status === "WIN_TP2";
+            const isWin = (sig.status === "WIN_TP2" || sig.status === "WIN_BE");
+            const lbl = sig.status === "WIN_TP2" ? "TP" : (sig.status === "WIN_BE" ? "BE" : (sig.status === "CLOSED_REVERSAL" ? "REV" : "SL"));
             markers.push({
               time: exitBarTime,
               position: isWin ? "aboveBar" : "belowBar",
-              color: isWin ? "#10b981" : "#ef4444",
+              color: sig.status === "CLOSED_REVERSAL" ? "#94a3b8" : (isWin ? "#10b981" : "#ef4444"),
               shape: "circle",
+              text: lbl,
             });
           }
         }
@@ -2311,20 +2824,24 @@
       document.getElementById("ticket-direction-badge").innerHTML =
         `<span style="color:${dirColor}; font-weight:800;">${tp.direction} (${tp.stop_mode === "H4_HMA21_TRAIL" ? "H4 HMA21" : tp.atr_timeframe + " ATR"}: ${tp.atr_pips}p)</span>`;
 
+      document.querySelectorAll("#ticket-stop-pills .stop-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === screenerData.risk_config.atr_timeframe);
+      });
+
       const exitBanner = pairMeta.asap_exit_flag
-        ? `<div style="background:rgba(245,158,11,0.18); border:1px solid #f59e0b; border-radius:6px; padding:6px 10px; margin-bottom:6px; color:#fbbf24; font-weight:700; font-size:11.5px;">${pairMeta.asap_exit_reason} • Donchian(5) Trail: ${pairMeta.donchian5_trail_stop.toFixed(dec)}</div>`
-        : `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Fast Donchian(5) Trailing Exit Level: <b style="color:#fbbf24;">${pairMeta.donchian5_trail_stop.toFixed(dec)}</b></div>`;
+        ? `<div style="grid-column: 1 / -1; background:rgba(245,158,11,0.18); border:1px solid #f59e0b; border-radius:6px; padding:6px 10px; color:#fbbf24; font-weight:700; font-size:11.5px;">${pairMeta.asap_exit_reason} • Donchian(5) Trail: ${pairMeta.donchian5_trail_stop.toFixed(dec)}</div>`
+        : `<div style="grid-column: 1 / -1; font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;"><span>Fast Donchian(5) Trail: <b style="color:#fbbf24;">${pairMeta.donchian5_trail_stop.toFixed(dec)}</b></span><span>ExtZ(H4): <b>${pairMeta.h4.indicators.ext_z >= 0 ? '+' : ''}${(pairMeta.h4.indicators.ext_z || 0).toFixed(2)}</b></span></div>`;
 
       document.getElementById("ticket-main-grid").innerHTML = exitBanner + `
-        <div class="ticket-box" style="grid-column: span 1;">
-          <div class="ticket-label"><span class="live-dot"></span>Live Streaming Price (${pairMeta.hma_trigger})</div>
+        <div class="ticket-box copyable" onclick="copyText('${tp.entry_price.toFixed(dec)}', 'Entry ${tp.entry_price.toFixed(dec)}')" title="Click to copy Entry Price">
+          <div class="ticket-label"><span class="live-dot"></span>Live Price (${pairMeta.hma_trigger})</div>
           <div class="ticket-val">${tp.entry_price.toFixed(dec)}</div>
         </div>
-        <div class="ticket-box">
+        <div class="ticket-box copyable" onclick="copyText('${tp.standard_lots.toFixed(2)}', 'Lots ${tp.standard_lots.toFixed(2)}')" title="Click to copy Position Size">
           <div class="ticket-label">Recommended Position Size</div>
           <div class="ticket-val" style="color:var(--accent)">${tp.standard_lots.toFixed(2)} Lots <span style="font-size:11px; color:var(--text-muted)">(${tp.units.toLocaleString()} u)</span></div>
         </div>
-        <div class="ticket-box">
+        <div class="ticket-box copyable" onclick="copyText('${tp.stop_loss_price.toFixed(dec)}', 'SL ${tp.stop_loss_price.toFixed(dec)}')" title="Click to copy Stop Loss">
           <div class="ticket-label">${stopLabel}</div>
           <div class="ticket-val bear-text">${tp.stop_loss_price.toFixed(dec)} <span style="font-size:11px;">(-${tp.stop_loss_pips}p)</span></div>
         </div>
@@ -2334,19 +2851,23 @@
         </div>
       `;
 
+      const tp1Usd = (tp.risk_amount_usd * tp.tp1_r).toFixed(0);
+      const tp2Usd = (tp.risk_amount_usd * tp.tp2_r).toFixed(0);
+      const tp3Usd = (tp.risk_amount_usd * tp.tp3_r).toFixed(0);
+
       document.getElementById("ticket-tp-ladder").innerHTML = `
-        <div class="tp-item">
-          <div class="ticket-label">TP1 (${tp.tp1_r}R)</div>
+        <div class="tp-item copyable" onclick="copyText('${tp.tp1_price.toFixed(dec)}', 'TP1 ${tp.tp1_price.toFixed(dec)}')" title="Click to copy TP1">
+          <div class="ticket-label">TP1 (${tp.tp1_r}R • +$${tp1Usd})</div>
           <div class="ticket-val bull-text">${tp.tp1_price.toFixed(dec)}</div>
           <div style="font-size:10px; color:var(--text-muted)">+${tp.tp1_pips} pips</div>
         </div>
-        <div class="tp-item">
-          <div class="ticket-label">TP2 (${tp.tp2_r}R)</div>
+        <div class="tp-item copyable" onclick="copyText('${tp.tp2_price.toFixed(dec)}', 'TP2 ${tp.tp2_price.toFixed(dec)}')" title="Click to copy TP2">
+          <div class="ticket-label">TP2 (${tp.tp2_r}R • +$${tp2Usd})</div>
           <div class="ticket-val bull-text">${tp.tp2_price.toFixed(dec)}</div>
           <div style="font-size:10px; color:var(--text-muted)">+${tp.tp2_pips} pips</div>
         </div>
-        <div class="tp-item">
-          <div class="ticket-label">TP3 (${tp.tp3_r}R)</div>
+        <div class="tp-item copyable" onclick="copyText('${tp.tp3_price.toFixed(dec)}', 'TP3 ${tp.tp3_price.toFixed(dec)}')" title="Click to copy TP3">
+          <div class="ticket-label">TP3 (${tp.tp3_r}R • +$${tp3Usd})</div>
           <div class="ticket-val bull-text">${tp.tp3_price.toFixed(dec)}</div>
           <div style="font-size:10px; color:var(--text-muted)">+${tp.tp3_pips} pips</div>
         </div>
@@ -2395,7 +2916,9 @@
     function syncOverlayChipClasses() {
       document.getElementById("tog-clean").classList.toggle("active", cleanChartMode);
       document.getElementById("tog-hma").classList.toggle("active", showHMA && !cleanChartMode);
-      document.getElementById("tog-dc").classList.toggle("active", showDonchianST && !cleanChartMode);
+      document.getElementById("tog-dc").classList.toggle("active", showDonchian && !cleanChartMode);
+      const stEl = document.getElementById("tog-st");
+      if (stEl) stEl.classList.toggle("active", showSuperTrend && !cleanChartMode);
       const tpoEl = document.getElementById("tog-tpo");
       if (tpoEl) tpoEl.classList.toggle("active", showTPO && !cleanChartMode);
       document.getElementById("tog-ema").classList.toggle("active", showEMA && !cleanChartMode);
@@ -2408,6 +2931,7 @@
       syncOverlayChipClasses();
       if (lastChartPayload) {
         applyAllChartOverlays(lastChartPayload);
+        updateChartLegend(null);
       }
     }
 
@@ -2418,7 +2942,9 @@
       if (kind === "hma") {
         showHMA = !showHMA;
       } else if (kind === "dc") {
-        showDonchianST = !showDonchianST;
+        showDonchian = !showDonchian;
+      } else if (kind === "st") {
+        showSuperTrend = !showSuperTrend;
       } else if (kind === "tpo") {
         showTPO = !showTPO;
       } else if (kind === "ema") {
@@ -2431,7 +2957,64 @@
       syncOverlayChipClasses();
       if (lastChartPayload) {
         applyAllChartOverlays(lastChartPayload);
+        updateChartLegend(null);
       }
+    }
+
+    function togglePriceScaleMode() {
+      isLogScale = !isLogScale;
+      const el = document.getElementById("tog-log");
+      if (el) {
+        el.textContent = isLogScale ? "LOG" : "LIN";
+        el.classList.toggle("active", isLogScale);
+      }
+      if (mainChart) {
+        mainChart.priceScale('right').applyOptions({
+          mode: isLogScale ? LightweightCharts.PriceScaleMode.Logarithmic : LightweightCharts.PriceScaleMode.Normal,
+        });
+      }
+    }
+
+    function toggleChartFullscreen() {
+      isChartFullscreen = !isChartFullscreen;
+      const ws = document.querySelector(".workspace");
+      if (ws) ws.classList.toggle("chart-fullscreen", isChartFullscreen);
+      const btn = document.getElementById("tog-full");
+      if (btn) btn.classList.toggle("active", isChartFullscreen);
+      setTimeout(() => {
+        const mainEl = document.getElementById("main-chart");
+        const subEl = document.getElementById("sub-chart");
+        if (mainChart && mainEl) mainChart.applyOptions({ width: mainEl.clientWidth, height: isChartFullscreen ? 540 : 410 });
+        if (subChart && subEl) subChart.applyOptions({ width: subEl.clientWidth });
+      }, 30);
+    }
+
+    function muteAllAlerts() {
+      if (!screenerData || !screenerData.pairs) return;
+      screenerData.pairs.forEach(p => {
+        acknowledgedPairs.add(p.pair);
+        acknowledgedPairs.add(p.pair + ":exit");
+      });
+      renderScreenerTable();
+      renderTrackerTable();
+      showToast("All flashing alerts muted");
+    }
+
+    async function quickSetStopMode(mode) {
+      const sel = document.getElementById("sel-atr-tf");
+      if (sel) sel.value = mode;
+      await applyRiskSettings();
+      showToast(`Stop mode set to ${mode}`);
+    }
+
+    function copyFullTicket() {
+      if (!screenerData) return;
+      const pm = screenerData.pairs.find(p => p.pair === selectedPair);
+      if (!pm || !pm.trade_plan) return;
+      const tp = pm.trade_plan;
+      const d = pm.decimals;
+      const txt = `${pm.pair} ${tp.direction} | Entry: ${tp.entry_price.toFixed(d)} | SL: ${tp.stop_loss_price.toFixed(d)} (-${tp.stop_loss_pips}p) | TP1: ${tp.tp1_price.toFixed(d)} | TP2: ${tp.tp2_price.toFixed(d)} | TP3: ${tp.tp3_price.toFixed(d)} | Size: ${tp.standard_lots.toFixed(2)} Lots ($${tp.risk_amount_usd.toFixed(0)} risk)`;
+      copyText(txt, `${pm.pair} Trade Ticket`);
     }
 
     function switchSubchart(mode) {
@@ -2451,6 +3034,9 @@
       if (resp.ok) {
         screenerData = await resp.json();
         renderScreenerTable();
+        const pm = screenerData.pairs.find(p => p.pair === selectedPair);
+        const starEl = document.getElementById("chart-star-btn");
+        if (starEl && pm) starEl.classList.toggle("starred", !!pm.is_watchlist);
       }
     }
 
@@ -2499,6 +3085,44 @@
         }
       }
     }
+
+    // Keyboard shortcuts: Up/Down navigate pairs, / search, 1-4 timeframes, C clean chart, F fit viewport
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
+        if (e.key === "Escape") e.target.blur();
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        const inp = document.getElementById("inp-search");
+        if (inp) inp.focus();
+      } else if (e.key === "1") {
+        switchChartTimeframe("W1");
+      } else if (e.key === "2") {
+        switchChartTimeframe("D1");
+      } else if (e.key === "3") {
+        switchChartTimeframe("H4");
+      } else if (e.key === "4") {
+        switchChartTimeframe("H1");
+      } else if (e.key === "c" || e.key === "C") {
+        toggleCleanChartMode();
+      } else if (e.key === "f" || e.key === "F") {
+        resetChartViewport();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (activeLeftTab !== "screener") return;
+        const rows = getFilteredAndSortedPairs();
+        if (!rows.length) return;
+        e.preventDefault();
+        const idx = rows.findIndex(r => r.pair === selectedPair);
+        const nextIdx = e.key === "ArrowDown"
+          ? Math.min(rows.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
+        if (nextIdx !== idx && rows[nextIdx]) {
+          selectPair(rows[nextIdx].pair);
+        }
+      }
+    });
 
     window.addEventListener("DOMContentLoaded", async () => {
       initCharts();

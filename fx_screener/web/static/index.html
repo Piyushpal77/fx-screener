@@ -939,18 +939,6 @@
       margin-right: 4px;
       vertical-align: middle;
     }
-
-    /* Dotted Vertical Entry Date Line Overlay on Main Chart */
-    .entry-vline-overlay {
-      position: absolute;
-      top: 0;
-      height: 360px;
-      width: 0;
-      border-left: 2px dotted #38bdf8;
-      pointer-events: none;
-      z-index: 6;
-      display: none;
-    }
   </style>
 </head>
 <body>
@@ -1100,7 +1088,6 @@
 
       <div class="charts-wrapper">
         <div id="main-chart"></div>
-        <div class="entry-vline-overlay" id="entry-vline"></div>
         <div class="subchart-header">
           <span class="mono" id="subchart-title">RSI (14) Oscillator & Momentum</span>
           <div style="display:flex; gap:6px;">
@@ -1297,6 +1284,8 @@
           borderColor: '#1e293b',
           timeVisible: true,
           secondsVisible: false,
+          rightOffset: 18,
+          shiftVisibleRangeOnNewBar: false,
         },
       });
 
@@ -1342,6 +1331,8 @@
         timeScale: {
           borderColor: '#1e293b',
           visible: false,
+          rightOffset: 18,
+          shiftVisibleRangeOnNewBar: false,
         },
       });
 
@@ -1353,7 +1344,6 @@
       // Bidirectional visible logical range & crosshair synchronization between main chart and subchart
       let isSyncingRange = false;
       mainChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-        updateEntryVerticalLinePosition();
         if (isSyncingRange || !range) return;
         isSyncingRange = true;
         subChart.timeScale().setVisibleLogicalRange(range);
@@ -1369,7 +1359,6 @@
       window.addEventListener("resize", () => {
         mainChart.applyOptions({ width: mainEl.clientWidth });
         subChart.applyOptions({ width: subEl.clientWidth });
-        updateEntryVerticalLinePosition();
       });
 
       let isSyncingCrosshair = false;
@@ -1790,7 +1779,6 @@
           mainChart.timeScale().setVisibleLogicalRange(savedLogicalRange);
           subChart.timeScale().setVisibleLogicalRange(savedLogicalRange);
         }
-        setTimeout(updateEntryVerticalLinePosition, 20);
 
         if (pairMeta) {
           renderInspectorPanels(pairMeta, data);
@@ -1824,43 +1812,30 @@
       drawTrackedSignalMarkers(data.candles || [], data.tracked_signals || [], data.decimals);
       renderSubchartData(data);
 
-      // Reset both X (time) and Y (price) scales and lock subchart to exact mainChart logical range
+      // Reset both X (time) and Y (price) scales with generous left-indent away from right Y-axis
       mainChart.priceScale('right').applyOptions({
         autoScale: true,
         mode: LightweightCharts.PriceScaleMode.Logarithmic,
       });
       subChart.priceScale('right').applyOptions({ autoScale: true });
-      mainChart.timeScale().fitContent();
-      const mainRange = mainChart.timeScale().getVisibleLogicalRange();
-      if (mainRange) {
-        subChart.timeScale().setVisibleLogicalRange(mainRange);
-      }
-      setTimeout(updateEntryVerticalLinePosition, 30);
+      const applyLeftIndent = () => {
+        const totalBars = (data.candles || []).length;
+        if (totalBars > 0) {
+          const visibleBars = Math.min(totalBars, 110);
+          const initialRange = {
+            from: Math.max(0, totalBars - visibleBars),
+            to: (totalBars - 1) + 18,
+          };
+          mainChart.timeScale().setVisibleLogicalRange(initialRange);
+          subChart.timeScale().setVisibleLogicalRange(initialRange);
+        }
+      };
+      applyLeftIndent();
+      requestAnimationFrame(applyLeftIndent);
 
       if (pairMeta) {
         renderInspectorPanels(pairMeta, data);
       }
-    }
-
-    function updateEntryVerticalLinePosition() {
-      const vlineEl = document.getElementById("entry-vline");
-      const mainEl = document.getElementById("main-chart");
-      if (!vlineEl || !mainChart || !showTradeLevels || !currentEntryAnchorTime) {
-        if (vlineEl) vlineEl.style.display = "none";
-        return;
-      }
-
-      const x = mainChart.timeScale().timeToCoordinate(currentEntryAnchorTime);
-      const chartWidth = mainEl ? mainEl.clientWidth - 78 : 800;
-      if (x === null || x < 4 || x > chartWidth) {
-        vlineEl.style.display = "none";
-        return;
-      }
-
-      const borderColor = currentEntryIsLong ? "#10b981" : "#ef4444";
-      vlineEl.style.borderLeftColor = borderColor;
-      vlineEl.style.left = `${Math.round(x)}px`;
-      vlineEl.style.display = "block";
     }
 
     function drawTradeLevelLines(tp, trackedSignals, candles, dec) {
@@ -1871,10 +1846,8 @@
       if (recEntryRaySeries) recEntryRaySeries.setData([]);
       if (recTpRaySeries) recTpRaySeries.setData([]);
       if (recSlRaySeries) recSlRaySeries.setData([]);
-      currentEntryAnchorTime = null;
 
       if (!showTradeLevels) {
-        updateEntryVerticalLinePosition();
         return;
       }
 
@@ -1897,9 +1870,6 @@
           : candles[candles.length - 1].time;
 
         if (entryBarTime) {
-          currentEntryAnchorTime = entryBarTime;
-          currentEntryIsLong = activeSig.direction === "LONG";
-
           // Build forward-going rays from the entry candle forward to current 4H bar (or exit bar if SL/TP hit)
           const entryPts = [];
           const tpPts = [];
@@ -1934,11 +1904,9 @@
           activePriceLines.push(pl);
         });
 
-        updateEntryVerticalLinePosition();
         return;
       }
 
-      updateEntryVerticalLinePosition();
       if (!tp) return;
 
       const lines = [
@@ -1963,7 +1931,13 @@
 
     function snapTimestampToCandle(candles, targetTs) {
       if (!candles || candles.length === 0 || !targetTs) return null;
-      let bestTime = candles[candles.length - 1].time;
+      const firstTime = candles[0].time;
+      const lastTime = candles[candles.length - 1].time;
+      const barStep = candles.length >= 2 ? Math.abs(candles[1].time - candles[0].time) : 14400;
+      if (targetTs < firstTime - barStep || targetTs > lastTime + barStep) {
+        return null;
+      }
+      let bestTime = lastTime;
       let bestDiff = Infinity;
       for (const c of candles) {
         const d = Math.abs(c.time - targetTs);
@@ -1982,8 +1956,21 @@
         return;
       }
 
+      let targetSignals = [];
+      if (selectedTrackedSignalId !== null) {
+        const sel = trackedSignals.find(s => s.id === selectedTrackedSignalId);
+        if (sel) targetSignals = [sel];
+      }
+      if (targetSignals.length === 0) {
+        targetSignals = trackedSignals.filter(s => s.status === "ACTIVE" || s.status === "TP1_HIT");
+      }
+      if (targetSignals.length === 0) {
+        // Fall back to the most recent tracked recommendation (e.g. WIN_TP2) so its entry date arrow still displays
+        targetSignals = [trackedSignals[0]];
+      }
+
       const markers = [];
-      trackedSignals.forEach(sig => {
+      targetSignals.forEach(sig => {
         const entryBarTime = snapTimestampToCandle(candles, sig.entry_ts);
         if (entryBarTime) {
           const isLong = sig.direction === "LONG";
@@ -1992,6 +1979,7 @@
             position: isLong ? "belowBar" : "aboveBar",
             color: isLong ? "#10b981" : "#ef4444",
             shape: isLong ? "arrowUp" : "arrowDown",
+            text: "",
           });
         }
         if ((sig.status === "WIN_TP2" || sig.status === "LOSS_SL") && sig.exit_ts > 0) {
@@ -2003,6 +1991,7 @@
               position: isWin ? "aboveBar" : "belowBar",
               color: isWin ? "#10b981" : "#ef4444",
               shape: "circle",
+              text: isWin ? "TP" : "SL",
             });
           }
         }
@@ -2196,13 +2185,15 @@
         document.getElementById("tog-levels").classList.toggle("active", showTradeLevels);
       }
       if (lastChartPayload) {
-        hma9Series.setData(showHMA ? (lastChartPayload.hma9 || []) : []);
-        hma21Series.setData(showHMA ? (lastChartPayload.hma21 || []) : []);
-        ema20Series.setData(showEMA ? lastChartPayload.ema20 : []);
-        ema50Series.setData(showEMA ? lastChartPayload.ema50 : []);
-        ema200Series.setData(showEMA ? lastChartPayload.ema200 : []);
-        bbUpperSeries.setData(showBB ? lastChartPayload.bb_upper : []);
-        bbLowerSeries.setData(showBB ? lastChartPayload.bb_lower : []);
+        hma9Series.applyOptions({ visible: showHMA });
+        hma21Series.applyOptions({ visible: showHMA });
+        ema20Series.applyOptions({ visible: showEMA });
+        ema50Series.applyOptions({ visible: showEMA });
+        ema200Series.applyOptions({ visible: showEMA });
+        bbUpperSeries.applyOptions({ visible: showBB });
+        bbLowerSeries.applyOptions({ visible: showBB });
+        candleSeries.applyOptions({ visible: true });
+        mainChart.priceScale('right').applyOptions({ autoScale: true });
         drawTradeLevelLines(lastChartPayload.trade_plan, lastChartPayload.tracked_signals, lastChartPayload.candles || [], lastChartPayload.decimals);
         drawTrackedSignalMarkers(lastChartPayload.candles || [], lastChartPayload.tracked_signals || [], lastChartPayload.decimals);
       }

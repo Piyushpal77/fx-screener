@@ -295,7 +295,10 @@ def create_web_app(
 
     @app.get("/")
     def index() -> FileResponse:
-        return FileResponse(str(STATIC_DIR / "index.html"))
+        return FileResponse(
+            str(STATIC_DIR / "index.html"),
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
 
     @app.get("/api/screener")
     def get_screener() -> Dict[str, Any]:

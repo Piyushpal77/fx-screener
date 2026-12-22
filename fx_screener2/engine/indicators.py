@@ -84,6 +84,21 @@ class IndicatorSnapshot:
     roc10: float              # 10-bar rate of change (%)
     roc20: float              # 20-bar rate of change (%)
     vol_regime: str           # "TTM SQUEEZE" | "SQUEEZE FIRE" | "SQUEEZE" | "BREAKOUT" | "EXPANDING" | "NORMAL"
+    # Audit Upgrades: Anti-Chasing, Acceleration, Candle Conviction / Sweep Trap, Squeeze Coil
+    ext_z: float = 0.0               # (Close - EMA20) / ATR14 extension z-score
+    d_dx2: float = 0.0               # 2-bar DX(14) acceleration
+    d_di2: float = 0.0               # 2-bar directional (DI+ - DI-) acceleration
+    clv: float = 0.0                 # Close Location Value: (2*Close - High - Low) / (High - Low) in [-1, +1]
+    cbr: float = 0.5                 # Candle Body Ratio: |Close - Open| / (High - Low) in [0, 1]
+    upper_wick_ratio: float = 0.0    # (High - max(Open, Close)) / (High - Low)
+    lower_wick_ratio: float = 0.0    # (min(Open, Close) - Low) / (High - Low)
+    tr_expansion: float = 1.0        # (High - Low) / ATR14
+    sweep_trap_bull: bool = False    # High poked above DC10_High with heavy upper wick & weak close
+    sweep_trap_bear: bool = False    # Low poked below DC10_Low with heavy lower wick & weak close
+    brk_long_atr: float = 0.0        # Continuous (Close - DC10_High) / ATR14
+    brk_short_atr: float = 0.0       # Continuous (DC10_Low - Close) / ATR14
+    ttm_squeeze_bars: int = 0        # Consecutive TTM squeeze bars prior to current bar
+    atr_coil_ratio: float = 1.0      # Fast ATR(5) / ATR(20) compression coil ratio
 
 
 def ema(series: pd.Series, span: int) -> pd.Series:
@@ -366,18 +381,20 @@ def keltner_squeeze(
 def compute_tpo_profile(
     df: pd.DataFrame, lookback: int = 60, num_bins: int = 28, value_area_pct: float = 0.70
 ) -> tuple[float, float, float]:
-    """Steidlmayer Time-Price Opportunity (TPO) Market Profile without requiring centralized volume.
+    """Causal Body-Weighted Steidlmayer TPO Market Profile (70% body / 30% full range).
 
-    Counts how many bars traded through each price bin over the rolling `lookback` window,
-    identifies the Point of Control (POC), and expands outward to capture 70% Value Area (VAH, VAL).
+    Strictly shifts the window by 1 bar (`iloc[-(lookback+1):-1]`) so the current bar does
+    not bias its own Value Area (VAH, POC, VAL), and weights candle bodies 70% vs wicks 30%.
     """
-    sub = df.tail(min(lookback, len(df)))
-    if sub.empty:
+    if df is None or df.empty:
         return 0.0, 0.0, 0.0
+    sub = df.iloc[-(lookback + 1):-1] if len(df) > 2 else df
+    if sub.empty:
+        sub = df.tail(min(lookback, len(df)))
 
     low_min = float(sub["Low"].min())
     high_max = float(sub["High"].max())
-    close_last = float(sub["Close"].iloc[-1])
+    close_last = float(df["Close"].iloc[-1])
     if not np.isfinite(low_min) or not np.isfinite(high_max) or high_max <= low_min:
         return close_last, close_last, close_last
 
@@ -385,10 +402,15 @@ def compute_tpo_profile(
     centers = 0.5 * (edges[:-1] + edges[1:])
     lows = sub["Low"].astype(float).to_numpy()[:, None]
     highs = sub["High"].astype(float).to_numpy()[:, None]
+    opens = sub["Open"].astype(float).to_numpy()[:, None]
+    closes = sub["Close"].astype(float).to_numpy()[:, None]
+    body_lo = np.minimum(opens, closes)
+    body_hi = np.maximum(opens, closes)
 
-    # A bar participates in bin j if [Low_i, High_i] overlaps [edge_j, edge_{j+1}]
-    overlaps = (highs >= edges[:-1][None, :]) & (lows <= edges[1:][None, :])
-    tpo_counts = overlaps.sum(axis=0).astype(float)
+    # 30% full-range participation + 70% candle-body participation (reduces FX stop-hunt wick distortion)
+    full_overlaps = (highs >= edges[:-1][None, :]) & (lows <= edges[1:][None, :])
+    body_overlaps = (body_hi >= edges[:-1][None, :]) & (body_lo <= edges[1:][None, :])
+    tpo_counts = (0.30 * full_overlaps.sum(axis=0) + 0.70 * body_overlaps.sum(axis=0)).astype(float)
     total_tpo = float(tpo_counts.sum())
     if total_tpo <= 0:
         return close_last, close_last, close_last
@@ -523,19 +545,67 @@ def compute_indicators(df: pd.DataFrame) -> IndicatorSnapshot:
 
     # Volatility, TTM Squeeze & TPO Market Profile
     atr_s = atr(df, 14)
+    atr5_s = atr(df, 5)
+    atr20_s = atr(df, 20)
     atr_sma20 = atr_s.rolling(20, min_periods=5).mean().bfill()
     bb_u, bb_m, bb_l, bb_w = bollinger_bands(close_s, 20, 2.0)
     sqz_s = keltner_squeeze(df, 20, 2.0, 1.5)
     ttm_squeeze_on = bool(sqz_s.iloc[-1])
+
+    # Count consecutive prior TTM squeeze bars (require >=3 bars or tight ATR5/ATR20 coil to fire)
+    ttm_squeeze_bars = 0
+    if len(sqz_s) >= 2:
+        for k in range(len(sqz_s) - 2, max(-1, len(sqz_s) - 18), -1):
+            if bool(sqz_s.iloc[k]):
+                ttm_squeeze_bars += 1
+            else:
+                break
+    atr_val = float(atr_s.iloc[-1])
+    atr_safe = max(atr_val, 1e-6)
+    atr5_val = float(atr5_s.iloc[-1])
+    atr20_val = float(atr20_s.iloc[-1]) if float(atr20_s.iloc[-1]) > 0 else atr_safe
+    atr_coil_ratio = atr5_val / atr20_val if atr20_val > 0 else 1.0
+    min_recent_coil = float((atr5_s / atr20_s.replace(0.0, np.nan)).tail(4).min()) if len(atr5_s) >= 4 else atr_coil_ratio
+    if not np.isfinite(min_recent_coil):
+        min_recent_coil = atr_coil_ratio
+
     prev_sqz = bool(sqz_s.iloc[-2]) if len(sqz_s) >= 2 else False
     prev2_sqz = bool(sqz_s.iloc[-3]) if len(sqz_s) >= 3 else False
-    ttm_squeeze_fired = bool((not ttm_squeeze_on) and (prev_sqz or prev2_sqz))
+    ttm_squeeze_fired = bool(
+        (not ttm_squeeze_on)
+        and (prev_sqz or prev2_sqz)
+        and (ttm_squeeze_bars >= 3 or min_recent_coil < 0.85)
+    )
 
     tpo_poc, tpo_vah, tpo_val = compute_tpo_profile(df, lookback=60, num_bins=28)
 
-    atr_val = float(atr_s.iloc[-1])
     atr_avg = float(atr_sma20.iloc[-1]) if float(atr_sma20.iloc[-1]) > 0 else atr_val
     atr_ratio = atr_val / atr_avg if atr_avg > 0 else 1.0
+
+    # Anti-chasing Extension Z-score, Trend Acceleration (ΔDX, ΔDI), Candle Conviction & Liquidity-Sweep Filter
+    ext_z = (close - ema20_now) / atr_safe
+    dx_now = float(dx_s.iloc[-1])
+    dx_prev2 = float(dx_s.iloc[-3]) if len(dx_s) >= 3 else dx_now
+    d_dx2 = dx_now - dx_prev2
+
+    di_spread_now = float(plus_di_s.iloc[-1] - minus_di_s.iloc[-1])
+    di_spread_prev2 = float(plus_di_s.iloc[-3] - minus_di_s.iloc[-3]) if len(plus_di_s) >= 3 else di_spread_now
+    d_di2 = di_spread_now - di_spread_prev2
+
+    open_now = float(df["Open"].iloc[-1])
+    high_now = float(df["High"].iloc[-1])
+    low_now = float(df["Low"].iloc[-1])
+    bar_rng = max(high_now - low_now, 1e-9)
+    clv = float(np.clip((2.0 * close - high_now - low_now) / bar_rng, -1.0, 1.0))
+    cbr = float(np.clip(abs(close - open_now) / bar_rng, 0.0, 1.0))
+    upper_wick_ratio = float(np.clip((high_now - max(open_now, close)) / bar_rng, 0.0, 1.0))
+    lower_wick_ratio = float(np.clip((min(open_now, close) - low_now) / bar_rng, 0.0, 1.0))
+    tr_expansion = float(bar_rng / atr_safe)
+
+    sweep_trap_bull = bool((high_now > donchian10_high) and (upper_wick_ratio > 0.45) and (clv < 0.0 or close <= donchian10_high))
+    sweep_trap_bear = bool((low_now < donchian10_low) and (lower_wick_ratio > 0.45) and (clv > 0.0 or close >= donchian10_low))
+    brk_long_atr = float((close - donchian10_high) / atr_safe)
+    brk_short_atr = float((donchian10_low - close) / atr_safe)
 
     recent_w = bb_w.tail(100).dropna()
     cur_w = float(bb_w.iloc[-1])
@@ -633,4 +703,18 @@ def compute_indicators(df: pd.DataFrame) -> IndicatorSnapshot:
         roc10=roc10,
         roc20=roc20,
         vol_regime=vol_regime,
+        ext_z=ext_z,
+        d_dx2=d_dx2,
+        d_di2=d_di2,
+        clv=clv,
+        cbr=cbr,
+        upper_wick_ratio=upper_wick_ratio,
+        lower_wick_ratio=lower_wick_ratio,
+        tr_expansion=tr_expansion,
+        sweep_trap_bull=sweep_trap_bull,
+        sweep_trap_bear=sweep_trap_bear,
+        brk_long_atr=brk_long_atr,
+        brk_short_atr=brk_short_atr,
+        ttm_squeeze_bars=ttm_squeeze_bars,
+        atr_coil_ratio=atr_coil_ratio,
     )

@@ -92,17 +92,30 @@ def score_trend_pillar(snap: IndicatorSnapshot) -> float:
     points = 0.0
     vol_norm = max(snap.atr_pct, 0.12)
 
-    # 1. Fast Donchian(10) Breakout & Midline Position (up to +/- 22)
+    # 1. Fast Donchian(10) Breakout, Continuous Proximity & CLV/CBR Sweep-Trap Filter (up to +/- 22)
     if snap.donchian10_bull_brk:
-        points += 22.0
+        if snap.sweep_trap_bull:
+            points += 4.0  # Dampen upper-wick liquidity sweep trap
+        elif snap.clv >= 0.35 and snap.cbr >= 0.45:
+            points += 22.0
+        else:
+            points += 14.0
     elif snap.donchian10_bear_brk:
-        points -= 22.0
+        if snap.sweep_trap_bear:
+            points -= 4.0  # Dampen lower-wick liquidity sweep trap
+        elif snap.clv <= -0.35 and snap.cbr >= 0.45:
+            points -= 22.0
+        else:
+            points -= 14.0
     else:
-        points += 12.0 if snap.close >= snap.donchian10_mid else -12.0
-        if snap.close > snap.donchian10_high:
-            points += 8.0
-        elif snap.close < snap.donchian10_low:
-            points -= 8.0
+        points += 10.0 if snap.close >= snap.donchian10_mid else -10.0
+        prox_long = float(np.clip((snap.brk_long_atr + 0.6) / 1.4, 0.0, 1.0))
+        prox_short = float(np.clip((snap.brk_short_atr + 0.6) / 1.4, 0.0, 1.0))
+        points += (prox_long - prox_short) * 10.0
+        if snap.sweep_trap_bull:
+            points -= 4.0
+        elif snap.sweep_trap_bear:
+            points += 4.0
 
     # 2. Hull Moving Average HMA(9) & HMA(21) Low-Lag Structure (up to +/- 28)
     points += 10.0 if snap.close > snap.hma21 else -10.0
@@ -127,11 +140,15 @@ def score_trend_pillar(snap: IndicatorSnapshot) -> float:
     points += float(np.clip(di_spread * 0.55, -12.0, 12.0))
 
     # 6. FX-Calibrated Zero-Lag Early Trend Efficiency Multiplier:
-    #    - DX(14) (35%): unsmoothed Wilder directional movement
+    #    - DX(14) + ΔDX/ΔDI acceleration (35%): rewards early buildup, penalizes exhaustion
     #    - FX-RAVI(7, 65) (25%): calibrated for FX (0.15% floor threshold, 1.5% cap)
     #    - VHF(14) (20%): vertical vs horizontal efficiency
     #    - Inverted CHOP(14) (20%): <38.2 linear trend, + CHOP drop velocity bonus
     dx_eff = float(np.clip((snap.dx14 - 12.0) / 34.0, 0.0, 1.0))
+    if snap.d_dx2 > 0.0 and snap.dx14 >= 12.0:
+        dx_eff = min(1.0, dx_eff + 0.14)
+    if (points > 0.0 and snap.d_di2 > 2.0) or (points < 0.0 and snap.d_di2 < -2.0):
+        dx_eff = min(1.0, dx_eff + 0.08)
 
     ravi_thresh = max(0.15, min(0.45, snap.atr_pct * 0.45))
     ravi_eff = float(np.clip(snap.ravi / min(1.50, ravi_thresh * 4.0), 0.0, 1.0))
@@ -151,7 +168,13 @@ def score_trend_pillar(snap: IndicatorSnapshot) -> float:
     )
     conviction_mult = 0.68 + 0.62 * trend_efficiency
 
-    return float(np.clip(points * conviction_mult, -100.0, 100.0))
+    # Exhaustion dampener when DX is stretched > 70 and rolling over
+    exhaustion_mult = 0.78 if (snap.dx14 > 70.0 and snap.d_dx2 < 0.0) else 1.0
+
+    # Smooth anti-chasing extension decay when price is > 2.0 ATR stretched from EMA20
+    ext_decay = float(np.clip(1.0 - max(0.0, abs(snap.ext_z) - 2.0) / 1.2, 0.35, 1.0))
+
+    return float(np.clip(points * conviction_mult * exhaustion_mult * ext_decay, -100.0, 100.0))
 
 
 def score_momentum_pillar(snap: IndicatorSnapshot) -> float:
@@ -247,42 +270,71 @@ def compute_h4_inflection_and_early_entry(
     hma_bull_aligned = (h4_snap.hma9 > h4_snap.hma21) and (h4_snap.hma9 >= h4_snap.hma9_prev)
     hma_bear_aligned = (h4_snap.hma9 < h4_snap.hma21) and (h4_snap.hma9 <= h4_snap.hma9_prev)
 
+    # Anti-chasing & liquidity-sweep trap guards (symmetric for Long & Short)
+    not_chasing = (abs(h4_snap.ext_z) <= 2.2) and (abs(d1_s.indicators.ext_z) <= 2.4)
+    clean_dc_bull = bool(
+        h4_snap.donchian10_bull_brk
+        and not h4_snap.sweep_trap_bull
+        and h4_snap.cbr >= 0.35
+        and h4_snap.clv >= 0.15
+    )
+    clean_dc_bear = bool(
+        h4_snap.donchian10_bear_brk
+        and not h4_snap.sweep_trap_bear
+        and h4_snap.cbr >= 0.35
+        and h4_snap.clv <= -0.15
+    )
+
     bull_inflection = bool(
         h4_snap.hma_bull_cross
-        or h4_snap.donchian10_bull_brk
+        or clean_dc_bull
         or h4_snap.supertrend_flipped_bull
         or (h4_snap.ttm_squeeze_fired and h4_s.total_score > 0)
     )
     bear_inflection = bool(
         h4_snap.hma_bear_cross
-        or h4_snap.donchian10_bear_brk
+        or clean_dc_bear
         or h4_snap.supertrend_flipped_bear
         or (h4_snap.ttm_squeeze_fired and h4_s.total_score < 0)
     )
 
-    # Check H1 + H4 + D1 early directional alignment (catches trend before W1 flips)
+    # Check H1 + H4 + D1 early directional alignment (catches trend before W1 flips, guarded against chasing/traps)
     h1_bull = (h1_score is not None and h1_score >= 15.0)
     h1_bear = (h1_score is not None and h1_score <= -15.0)
-    early_bull = bool(h1_bull and h4_s.total_score >= conf_min and d1_s.total_score >= 12.0 and (bull_inflection or hma_bull_aligned))
-    early_bear = bool(h1_bear and h4_s.total_score <= -conf_min and d1_s.total_score <= -12.0 and (bear_inflection or hma_bear_aligned))
+    early_bull = bool(
+        not_chasing
+        and not h4_snap.sweep_trap_bull
+        and h1_bull
+        and h4_s.total_score >= conf_min
+        and d1_s.total_score >= 12.0
+        and (bull_inflection or hma_bull_aligned)
+    )
+    early_bear = bool(
+        not_chasing
+        and not h4_snap.sweep_trap_bear
+        and h1_bear
+        and h4_s.total_score <= -conf_min
+        and d1_s.total_score <= -12.0
+        and (bear_inflection or hma_bear_aligned)
+    )
     is_early_entry = early_bull or early_bear
 
     boost = 0.0
     is_pullback = False
 
     if macro_bias >= 10.0 or early_bull:
-        if h4_snap.donchian10_bull_brk and h4_snap.close >= h4_snap.hma9:
+        if clean_dc_bull and not_chasing and h4_snap.close >= h4_snap.hma9:
             boost = 15.0
             trigger = "⚡ H4 DONCHIAN(10) BULL BRK"
-        elif h4_snap.supertrend_flipped_bull:
+        elif h4_snap.supertrend_flipped_bull and not_chasing:
             boost = 15.0
             trigger = "⚡ H4 SUPERTREND FLIP BULL"
-        elif h4_snap.hma_bull_cross and h4_snap.close >= h4_snap.hma9:
+        elif h4_snap.hma_bull_cross and not_chasing and h4_snap.close >= h4_snap.hma9:
             boost = 15.0
             trigger = "★ H4 HMA TURN BULL"
         elif hma_bull_aligned and h4_snap.close >= h4_snap.hma21:
-            boost = 10.0
-            trigger = "H4 HMA BULL"
+            boost = 10.0 if not_chasing else 4.0
+            trigger = "H4 HMA BULL" if not_chasing else "H4 EXTENDED (WAIT)"
         elif hma_bear_aligned or h4_snap.close < h4_snap.hma21:
             boost = -8.0
             is_pullback = True
@@ -290,18 +342,18 @@ def compute_h4_inflection_and_early_entry(
         else:
             trigger = f"H4 {h4_snap.hma_status}"
     elif macro_bias <= -10.0 or early_bear:
-        if h4_snap.donchian10_bear_brk and h4_snap.close <= h4_snap.hma9:
+        if clean_dc_bear and not_chasing and h4_snap.close <= h4_snap.hma9:
             boost = -15.0
             trigger = "⚡ H4 DONCHIAN(10) BEAR BRK"
-        elif h4_snap.supertrend_flipped_bear:
+        elif h4_snap.supertrend_flipped_bear and not_chasing:
             boost = -15.0
             trigger = "⚡ H4 SUPERTREND FLIP BEAR"
-        elif h4_snap.hma_bear_cross and h4_snap.close <= h4_snap.hma9:
+        elif h4_snap.hma_bear_cross and not_chasing and h4_snap.close <= h4_snap.hma9:
             boost = -15.0
             trigger = "★ H4 HMA TURN BEAR"
         elif hma_bear_aligned and h4_snap.close <= h4_snap.hma21:
-            boost = -10.0
-            trigger = "H4 HMA BEAR"
+            boost = -10.0 if not_chasing else -4.0
+            trigger = "H4 HMA BEAR" if not_chasing else "H4 EXTENDED (WAIT)"
         elif hma_bull_aligned or h4_snap.close > h4_snap.hma21:
             boost = 8.0
             is_pullback = True
@@ -309,10 +361,10 @@ def compute_h4_inflection_and_early_entry(
         else:
             trigger = f"H4 {h4_snap.hma_status}"
     else:
-        if bull_inflection:
+        if bull_inflection and not_chasing:
             boost = 8.0
             trigger = "★ H4 HMA TURN BULL"
-        elif bear_inflection:
+        elif bear_inflection and not_chasing:
             boost = -8.0
             trigger = "★ H4 HMA TURN BEAR"
         else:
@@ -599,18 +651,39 @@ def analyze_universe(
             )
         )
 
-    # Sort descending by composite_score and assign Top 5 Long & Top 5 Short badges (no currency cap)
+    # Sort descending by composite_score and assign G8 currency-diversified Top 5 Long & Top 5 Short
+    # Cap any single G8 currency at max 2 appearances per directional Top 5 to avoid correlated factor bets.
     analyses.sort(key=lambda a: a.composite_score, reverse=True)
 
+    g8_set = {"USD", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF"}
+
+    def _select_diversified_top(candidates: List[PairAnalysis], max_picks: int = 5, max_per_ccy: int = 2) -> List[PairAnalysis]:
+        selected: List[PairAnalysis] = []
+        ccy_counts: Dict[str, int] = {}
+        for item in candidates:
+            base, quote = item.spec.base, item.spec.quote
+            if (base in g8_set and ccy_counts.get(base, 0) >= max_per_ccy) or (
+                quote in g8_set and ccy_counts.get(quote, 0) >= max_per_ccy
+            ):
+                continue
+            selected.append(item)
+            if base in g8_set:
+                ccy_counts[base] = ccy_counts.get(base, 0) + 1
+            if quote in g8_set:
+                ccy_counts[quote] = ccy_counts.get(quote, 0) + 1
+            if len(selected) >= max_picks:
+                break
+        return selected
+
     long_candidates = [a for a in analyses if a.composite_score >= config.thresholds.buy and "PULLBACK" not in a.signal]
-    for idx, item in enumerate(long_candidates[:5], start=1):
+    for idx, item in enumerate(_select_diversified_top(long_candidates), start=1):
         item.top_pick_rank = idx
         item.top_pick_label = f"★ TOP {idx} LONG"
 
     short_candidates = [
         a for a in reversed(analyses) if a.composite_score <= config.thresholds.sell and "PULLBACK" not in a.signal
     ]
-    for idx, item in enumerate(short_candidates[:5], start=1):
+    for idx, item in enumerate(_select_diversified_top(short_candidates), start=1):
         item.top_pick_rank = -idx
         item.top_pick_label = f"★ TOP {idx} SHORT"
 

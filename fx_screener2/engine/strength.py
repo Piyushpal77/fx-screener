@@ -19,6 +19,8 @@ class CurrencyStrengthEntry:
     w1_score: float
     composite_score: float
     rank: int
+    velocity: float = 0.0
+    quadrant: str = "NEUTRAL"
 
 
 @dataclass
@@ -87,14 +89,29 @@ def compute_currency_strength_matrix(
     sorted_ccys = sorted(G8_CURRENCIES, key=lambda c: composite[c], reverse=True)
     ranked: List[CurrencyStrengthEntry] = []
     for idx, ccy in enumerate(sorted_ccys, start=1):
+        h4_val = by_tf["H4"][ccy]
+        d1_val = by_tf["D1"][ccy]
+        comp_val = composite[ccy]
+        vel = float(h4_val - d1_val)
+        if comp_val >= 0.0 and vel >= 0.0:
+            quad = "LEADING"
+        elif comp_val < 0.0 and vel > 0.0:
+            quad = "IMPROVING"
+        elif comp_val >= 0.0 and vel < 0.0:
+            quad = "WEAKENING"
+        else:
+            quad = "LAGGING"
+
         ranked.append(
             CurrencyStrengthEntry(
                 currency=ccy,
-                h4_score=by_tf["H4"][ccy],
-                d1_score=by_tf["D1"][ccy],
+                h4_score=h4_val,
+                d1_score=d1_val,
                 w1_score=by_tf["W1"][ccy],
-                composite_score=composite[ccy],
+                composite_score=comp_val,
                 rank=idx,
+                velocity=vel,
+                quadrant=quad,
             )
         )
 
@@ -128,8 +145,14 @@ def get_pair_strength_pillar_score(
 
     if spec.base in tf_scores and spec.quote in tf_scores:
         diff = tf_scores[spec.base] - tf_scores[spec.quote]
+        # RRG-style early rotation velocity bonus (H4 vs D1 momentum spread, up to +/- 10 pts)
+        h4_map = matrix.by_timeframe.get("H4", {})
+        d1_map = matrix.by_timeframe.get("D1", {})
+        v_base = h4_map.get(spec.base, 0.0) - d1_map.get(spec.base, 0.0)
+        v_quote = h4_map.get(spec.quote, 0.0) - d1_map.get(spec.quote, 0.0)
+        rot_bonus = float(np.clip((v_base - v_quote) * 0.12, -10.0, 10.0))
         # Diff ranges roughly -170..+170; scale to -100..+100
-        return float(np.clip(diff * 0.75, -100.0, 100.0))
+        return float(np.clip(diff * 0.75 + rot_bonus, -100.0, 100.0))
 
     # For non-G8 pairs (e.g. XAU/USD, XAG/USD, USD/INR), compute intrinsic momentum vs USD basket score
     usd_score = tf_scores.get("USD", 0.0)

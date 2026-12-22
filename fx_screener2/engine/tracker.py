@@ -129,6 +129,10 @@ class SignalTracker:
                 conn.execute("ALTER TABLE tracked_signals ADD COLUMN asap_exit_reason TEXT NOT NULL DEFAULT ''")
             if "trailing_stop_price" not in existing_cols:
                 conn.execute("ALTER TABLE tracked_signals ADD COLUMN trailing_stop_price REAL NOT NULL DEFAULT 0.0")
+            # Clear any stale ASAP exit alerts on already-closed historical trades
+            conn.execute(
+                "UPDATE tracked_signals SET asap_exit_alert = 0 WHERE status IN ('WIN_TP2', 'WIN_BE', 'LOSS_SL', 'CLOSED_REVERSAL') AND asap_exit_alert = 1"
+            )
 
     def _row_to_signal(self, row: sqlite3.Row) -> TrackedSignal:
         return TrackedSignal(
@@ -227,12 +231,34 @@ class SignalTracker:
                     continue
                 cur_analysis = pair_map.get(sig.pair)
                 # If an active tracked trade has flipped direction in the unified Strong Signal engine,
-                # close the old counter-signal so the tracker never contradicts the live Strong Signal
+                # book it as CLOSED_REVERSAL with actual PnL (never hard-delete, avoiding survivorship bias).
                 if cur_analysis and (
                     (sig.direction == "LONG" and cur_analysis.composite_score <= -25.0)
                     or (sig.direction == "SHORT" and cur_analysis.composite_score >= 25.0)
                 ):
-                    conn.execute("DELETE FROM tracked_signals WHERE id = ?", (sig.id,))
+                    spec_rev = UNIVERSE_MAP.get(sig.pair)
+                    pip_sz = spec_rev.pip_size if spec_rev else 0.0001
+                    dec_rev = spec_rev.decimals if spec_rev else 5
+                    sl_pips_rev = max(sig.stop_loss_pips, 0.1)
+                    now_utc = datetime.now(timezone.utc)
+                    exit_px = round(cur_analysis.price, dec_rev)
+                    raw_pips = (
+                        (exit_px - sig.entry_price) / pip_sz
+                        if sig.direction == "LONG"
+                        else (sig.entry_price - exit_px) / pip_sz
+                    )
+                    sig.status = "CLOSED_REVERSAL"
+                    sig.current_h4_price = exit_px
+                    sig.exit_price = exit_px
+                    sig.exit_ts = int(now_utc.timestamp())
+                    sig.exit_time = now_utc.strftime("%Y-%m-%d %H:%M UTC")
+                    sig.last_h4_time = sig.exit_time
+                    sig.pnl_pips = round(raw_pips, 1)
+                    sig.pnl_r = round(raw_pips / sl_pips_rev, 2)
+                    sig.pnl_usd = round(sig.risk_amount_usd * sig.pnl_r, 2)
+                    sig.asap_exit_alert = False
+                    sig.asap_exit_reason = "Closed on Signal Reversal"
+                    self._save_signal_update(conn, sig)
                     continue
 
                 updated = self._evaluate_signal_on_h4(sig, h4_df_sig, cur_analysis)
@@ -322,14 +348,20 @@ class SignalTracker:
         h4_df: Optional[pd.DataFrame],
         cur_analysis: Optional[PairAnalysis] = None,
     ) -> TrackedSignal:
-        """Walk forward through all 4H bars after entry_ts to check SL, TP1 (1.5R), and TP2 (2.0R)."""
-        if h4_df is None or h4_df.empty or sig.status in ("WIN_TP2", "LOSS_SL"):
+        """Walk forward through all 4H bars after entry_ts to check SL, TP1 (1.5R), BE lock, and TP2 (2.0R)."""
+        if h4_df is None or h4_df.empty or sig.status in ("WIN_TP2", "WIN_BE", "LOSS_SL", "CLOSED_REVERSAL"):
             return sig
 
         spec = UNIVERSE_MAP.get(sig.pair)
         pip_size = spec.pip_size if spec else 0.0001
         dec = spec.decimals if spec else 5
         sl_pips = max(sig.stop_loss_pips, 0.1)
+        sl_dist = abs(sig.entry_price - sig.stop_loss_price)
+        be_price = (
+            round(sig.entry_price + 0.10 * sl_dist, dec)
+            if sig.direction == "LONG"
+            else round(sig.entry_price - 0.10 * sl_dist, dec)
+        )
 
         work = h4_df.sort_index()
         bars_after = 0
@@ -361,6 +393,19 @@ class SignalTracker:
                 sig.max_favorable_pips = round(max(sig.max_favorable_pips, fav_pips), 1)
                 sig.max_adverse_pips = round(max(sig.max_adverse_pips, adv_pips), 1)
 
+                # If TP1 (1.5R) was already hit on a prior bar, protect profits with +0.10R breakeven stop
+                if sig.tp1_hit and low <= be_price:
+                    sig.status = "WIN_BE"
+                    sig.exit_time = time_str
+                    sig.exit_ts = ts
+                    sig.exit_price = be_price
+                    sig.pnl_pips = round(0.10 * sl_pips, 1)
+                    sig.pnl_r = 0.10
+                    sig.pnl_usd = round(sig.risk_amount_usd * 0.10, 2)
+                    sig.asap_exit_alert = False
+                    sig.asap_exit_reason = ""
+                    return sig
+
                 # Check Stop Loss hit first (conservative evaluation)
                 if low <= sig.stop_loss_price:
                     sig.status = "LOSS_SL"
@@ -370,6 +415,8 @@ class SignalTracker:
                     sig.pnl_pips = round(-sig.stop_loss_pips, 1)
                     sig.pnl_r = -1.0
                     sig.pnl_usd = round(-sig.risk_amount_usd, 2)
+                    sig.asap_exit_alert = False
+                    sig.asap_exit_reason = ""
                     return sig
 
                 # Check TP1 (1.5R) milestone
@@ -391,6 +438,8 @@ class SignalTracker:
                     sig.pnl_pips = round(win_pips, 1)
                     sig.pnl_r = round(win_pips / sl_pips, 2)
                     sig.pnl_usd = round(sig.risk_amount_usd * sig.pnl_r, 2)
+                    sig.asap_exit_alert = False
+                    sig.asap_exit_reason = ""
                     return sig
 
                 # Floating PnL while open
@@ -406,6 +455,19 @@ class SignalTracker:
                 sig.max_favorable_pips = round(max(sig.max_favorable_pips, fav_pips), 1)
                 sig.max_adverse_pips = round(max(sig.max_adverse_pips, adv_pips), 1)
 
+                # If TP1 (1.5R) was already hit on a prior bar, protect profits with +0.10R breakeven stop
+                if sig.tp1_hit and high >= be_price:
+                    sig.status = "WIN_BE"
+                    sig.exit_time = time_str
+                    sig.exit_ts = ts
+                    sig.exit_price = be_price
+                    sig.pnl_pips = round(0.10 * sl_pips, 1)
+                    sig.pnl_r = 0.10
+                    sig.pnl_usd = round(sig.risk_amount_usd * 0.10, 2)
+                    sig.asap_exit_alert = False
+                    sig.asap_exit_reason = ""
+                    return sig
+
                 # Check Stop Loss hit
                 if high >= sig.stop_loss_price:
                     sig.status = "LOSS_SL"
@@ -415,6 +477,8 @@ class SignalTracker:
                     sig.pnl_pips = round(-sig.stop_loss_pips, 1)
                     sig.pnl_r = -1.0
                     sig.pnl_usd = round(-sig.risk_amount_usd, 2)
+                    sig.asap_exit_alert = False
+                    sig.asap_exit_reason = ""
                     return sig
 
                 # Check TP1 (1.5R) milestone
@@ -436,6 +500,8 @@ class SignalTracker:
                     sig.pnl_pips = round(win_pips, 1)
                     sig.pnl_r = round(win_pips / sl_pips, 2)
                     sig.pnl_usd = round(sig.risk_amount_usd * sig.pnl_r, 2)
+                    sig.asap_exit_alert = False
+                    sig.asap_exit_reason = ""
                     return sig
 
                 # Floating PnL while open
@@ -453,16 +519,34 @@ class SignalTracker:
             live_px = cur_analysis.price
             sig.current_h4_price = round(live_px, dec)
 
+            # Sync floating PnL to live spot price so UI price and PnL always agree
+            live_pips = (
+                (live_px - sig.entry_price) / pip_size
+                if sig.direction == "LONG"
+                else (sig.entry_price - live_px) / pip_size
+            )
+            sig.pnl_pips = round(live_pips, 1)
+            sig.pnl_r = round(live_pips / sl_pips, 2)
+            sig.pnl_usd = round(sig.risk_amount_usd * sig.pnl_r, 2)
+
             if sig.direction == "LONG":
-                sig.trailing_stop_price = round(h4_ind.donchian5_low, dec)
+                # Monotonic trailing stop (never moves backward; floors at BE once TP1 hit)
+                cand_trail = round(h4_ind.donchian5_low, dec)
+                if sig.tp1_hit:
+                    cand_trail = max(cand_trail, be_price)
+                sig.trailing_stop_price = (
+                    round(max(sig.trailing_stop_price, cand_trail), dec)
+                    if sig.trailing_stop_price > 0
+                    else cand_trail
+                )
                 # Trigger 1: H4 HMA(9/21) Reversal against Long
                 if live_px < h4_ind.hma21 and h4_ind.hma9 < h4_ind.hma9_prev:
                     sig.asap_exit_alert = True
                     sig.asap_exit_reason = "⚠ EXIT NOW: H4 HMA(9/21) REVERSAL"
                 # Trigger 2: Fast Donchian(5) Trailing Low Break after reaching >= +0.75R
-                elif max_r_reached >= 0.75 and live_px < h4_ind.donchian5_low:
+                elif max_r_reached >= 0.75 and live_px < sig.trailing_stop_price:
                     sig.asap_exit_alert = True
-                    sig.asap_exit_reason = f"⚠ EXIT NOW: DONCHIAN(5) TRAIL ({h4_ind.donchian5_low:.{dec}f})"
+                    sig.asap_exit_reason = f"⚠ EXIT NOW: DONCHIAN(5) TRAIL ({sig.trailing_stop_price:.{dec}f})"
                 # Trigger 3: Momentum Exhaustion Climax at >= +1.2R
                 elif (
                     sig.pnl_r >= 1.20
@@ -473,15 +557,23 @@ class SignalTracker:
                     sig.asap_exit_alert = True
                     sig.asap_exit_reason = "⚠ TAKE PROFIT EARLY: MOMENTUM EXHAUSTION"
             else:
-                sig.trailing_stop_price = round(h4_ind.donchian5_high, dec)
+                # Monotonic trailing stop (never moves upward; caps at BE once TP1 hit)
+                cand_trail = round(h4_ind.donchian5_high, dec)
+                if sig.tp1_hit:
+                    cand_trail = min(cand_trail, be_price)
+                sig.trailing_stop_price = (
+                    round(min(sig.trailing_stop_price, cand_trail), dec)
+                    if sig.trailing_stop_price > 0
+                    else cand_trail
+                )
                 # Trigger 1: H4 HMA(9/21) Reversal against Short
                 if live_px > h4_ind.hma21 and h4_ind.hma9 > h4_ind.hma9_prev:
                     sig.asap_exit_alert = True
                     sig.asap_exit_reason = "⚠ EXIT NOW: H4 HMA(9/21) REVERSAL"
                 # Trigger 2: Fast Donchian(5) Trailing High Break after reaching >= +0.75R
-                elif max_r_reached >= 0.75 and live_px > h4_ind.donchian5_high:
+                elif max_r_reached >= 0.75 and live_px > sig.trailing_stop_price:
                     sig.asap_exit_alert = True
-                    sig.asap_exit_reason = f"⚠ EXIT NOW: DONCHIAN(5) TRAIL ({h4_ind.donchian5_high:.{dec}f})"
+                    sig.asap_exit_reason = f"⚠ EXIT NOW: DONCHIAN(5) TRAIL ({sig.trailing_stop_price:.{dec}f})"
                 # Trigger 3: Momentum Exhaustion Climax at >= +1.2R
                 elif (
                     sig.pnl_r >= 1.20
@@ -491,6 +583,10 @@ class SignalTracker:
                 ):
                     sig.asap_exit_alert = True
                     sig.asap_exit_reason = "⚠ TAKE PROFIT EARLY: MOMENTUM EXHAUSTION"
+
+            # Advisory Stagnation Warning if trade hasn't moved after 8 H4 bars (~32h)
+            if not sig.asap_exit_alert and sig.status == "ACTIVE" and sig.bars_elapsed_h4 >= 8 and sig.pnl_r < 0.25:
+                sig.asap_exit_reason = "⏳ STAGNANT (8+ H4 bars, <0.25R)"
 
         return sig
 
@@ -576,12 +672,16 @@ class SignalTracker:
                 dec = spec.decimals if spec else 5
                 if s.status == "WIN_TP2":
                     outcome = "Take Profit Achieved (WIN)"
+                elif s.status == "WIN_BE":
+                    outcome = "Breakeven Protected (WIN +0.1R)"
                 elif s.status == "LOSS_SL":
                     outcome = "Stop Loss Reached (LOSS)"
+                elif s.status == "CLOSED_REVERSAL":
+                    outcome = f"Closed on Signal Reversal ({s.pnl_r:+.2f}R)"
                 elif s.asap_exit_alert and s.asap_exit_reason:
                     outcome = s.asap_exit_reason
                 elif s.status == "TP1_HIT":
-                    outcome = "In Progress (TP1 Reached, Tracking to Target)"
+                    outcome = "In Progress (TP1 Reached, BE Protected)"
                 else:
                     outcome = "In Progress (Live Tracking)"
 
@@ -602,14 +702,98 @@ class SignalTracker:
     def summary_stats(self, signals: Optional[List[TrackedSignal]] = None) -> Dict[str, Any]:
         rows = signals if signals is not None else self.list_signals()
         active = [s for s in rows if s.status in ("ACTIVE", "TP1_HIT")]
-        wins = [s for s in rows if s.status == "WIN_TP2"]
-        losses = [s for s in rows if s.status == "LOSS_SL"]
-        closed_count = len(wins) + len(losses)
+        closed = [s for s in rows if s.status in ("WIN_TP2", "WIN_BE", "LOSS_SL", "CLOSED_REVERSAL")]
+        wins = [s for s in closed if s.pnl_r > 0]
+        losses = [s for s in closed if s.pnl_r <= 0]
+        closed_count = len(closed)
         win_rate = (len(wins) / closed_count * 100.0) if closed_count > 0 else 0.0
-        realized_r = sum(s.pnl_r for s in wins) + sum(s.pnl_r for s in losses)
+        realized_r = sum(s.pnl_r for s in closed)
         floating_r = sum(s.pnl_r for s in active)
-        realized_usd = sum(s.pnl_usd for s in wins) + sum(s.pnl_usd for s in losses)
+        realized_usd = sum(s.pnl_usd for s in closed)
         floating_usd = sum(s.pnl_usd for s in active)
+
+        gross_win_r = sum(s.pnl_r for s in closed if s.pnl_r > 0)
+        gross_loss_r = abs(sum(s.pnl_r for s in closed if s.pnl_r < 0))
+        if gross_loss_r > 0:
+            profit_factor = round(gross_win_r / gross_loss_r, 2)
+        elif gross_win_r > 0:
+            profit_factor = round(gross_win_r, 2)
+        else:
+            profit_factor = 0.0
+        avg_r = round(realized_r / closed_count, 2) if closed_count > 0 else 0.0
+
+        # Breakdown by Direction
+        by_direction: Dict[str, Dict[str, Any]] = {}
+        for d in ("LONG", "SHORT"):
+            d_closed = [s for s in closed if s.direction == d]
+            d_active = [s for s in active if s.direction == d]
+            d_wins = [s for s in d_closed if s.pnl_r > 0]
+            by_direction[d] = {
+                "wins": len(d_wins),
+                "losses": len(d_closed) - len(d_wins),
+                "closed": len(d_closed),
+                "active": len(d_active),
+                "win_rate_pct": round((len(d_wins) / len(d_closed) * 100.0), 1) if d_closed else 0.0,
+                "realized_r": round(sum(s.pnl_r for s in d_closed), 2),
+                "floating_r": round(sum(s.pnl_r for s in d_active), 2),
+            }
+
+        # Breakdown by Trigger Family
+        def _trig_bucket(trig: str) -> str:
+            t = trig.upper()
+            if "DONCHIAN" in t:
+                return "DONCHIAN"
+            if "SUPERTREND" in t:
+                return "SUPERTREND"
+            if "HMA" in t:
+                return "HMA"
+            return "OTHER"
+
+        by_trigger: Dict[str, Dict[str, Any]] = {}
+        for bucket in ("HMA", "DONCHIAN", "SUPERTREND"):
+            b_closed = [s for s in closed if _trig_bucket(s.hma_trigger) == bucket]
+            b_active = [s for s in active if _trig_bucket(s.hma_trigger) == bucket]
+            b_wins = [s for s in b_closed if s.pnl_r > 0]
+            by_trigger[bucket] = {
+                "wins": len(b_wins),
+                "losses": len(b_closed) - len(b_wins),
+                "closed": len(b_closed),
+                "active": len(b_active),
+                "win_rate_pct": round((len(b_wins) / len(b_closed) * 100.0), 1) if b_closed else 0.0,
+                "realized_r": round(sum(s.pnl_r for s in b_closed), 2),
+            }
+
+        # Net G8 Currency Exposure across currently active trades
+        g8_set = {"USD", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF"}
+        net_exp: Dict[str, int] = {}
+        for s in active:
+            spec = UNIVERSE_MAP.get(s.pair)
+            if not spec:
+                continue
+            sign = 1 if s.direction == "LONG" else -1
+            if spec.base in g8_set:
+                net_exp[spec.base] = net_exp.get(spec.base, 0) + sign
+            if spec.quote in g8_set:
+                net_exp[spec.quote] = net_exp.get(spec.quote, 0) - sign
+        net_currency_exposure = {
+            k: v for k, v in sorted(net_exp.items(), key=lambda kv: abs(kv[1]), reverse=True) if v != 0
+        }
+
+        # Cumulative Realized R Equity Curve
+        closed_sorted = sorted(closed, key=lambda s: (s.exit_ts, s.id))
+        equity_curve: List[Dict[str, Any]] = []
+        cum_r = 0.0
+        for s in closed_sorted:
+            cum_r += s.pnl_r
+            equity_curve.append(
+                {
+                    "time": s.exit_time,
+                    "pair": s.pair,
+                    "status": s.status,
+                    "pnl_r": round(s.pnl_r, 2),
+                    "cum_r": round(cum_r, 2),
+                }
+            )
 
         return {
             "total_tracked": len(rows),
@@ -617,12 +801,20 @@ class SignalTracker:
             "tp1_hit_open_count": sum(1 for s in active if s.tp1_hit),
             "win_count": len(wins),
             "loss_count": len(losses),
+            "win_be_count": sum(1 for s in closed if s.status == "WIN_BE"),
+            "closed_reversal_count": sum(1 for s in closed if s.status == "CLOSED_REVERSAL"),
             "closed_count": closed_count,
             "win_rate_pct": round(win_rate, 1),
+            "profit_factor": profit_factor,
+            "avg_r": avg_r,
             "realized_r": round(realized_r, 2),
             "floating_r": round(floating_r, 2),
             "total_r": round(realized_r + floating_r, 2),
             "realized_usd": round(realized_usd, 2),
             "floating_usd": round(floating_usd, 2),
+            "by_direction": by_direction,
+            "by_trigger": by_trigger,
+            "net_currency_exposure": net_currency_exposure,
+            "equity_curve": equity_curve,
             "csv_path": str(self.csv_path),
         }

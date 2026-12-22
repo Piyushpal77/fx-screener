@@ -122,7 +122,17 @@ class ScreenerWebState:
                             if sp is not None and sp > 0 and sig.status in ("ACTIVE", "TP1_HIT"):
                                 spec = UNIVERSE_MAP.get(sig.pair)
                                 dec = spec.decimals if spec else 5
+                                pip_sz = spec.pip_size if spec else 0.0001
+                                sl_pips = max(sig.stop_loss_pips, 0.1)
                                 sig.current_h4_price = round(float(sp), dec)
+                                cur_pips = (
+                                    (float(sp) - sig.entry_price) / pip_sz
+                                    if sig.direction == "LONG"
+                                    else (sig.entry_price - float(sp)) / pip_sz
+                                )
+                                sig.pnl_pips = round(cur_pips, 1)
+                                sig.pnl_r = round(cur_pips / sl_pips, 2)
+                                sig.pnl_usd = round(sig.risk_amount_usd * sig.pnl_r, 2)
                     self.last_updated = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             except Exception:
                 pass
@@ -225,6 +235,13 @@ def _serialize_timeframe_score(tf_score: Any) -> Dict[str, Any]:
             "tpo_val": ind.tpo_val,
             "ttm_squeeze_on": ind.ttm_squeeze_on,
             "ttm_squeeze_fired": ind.ttm_squeeze_fired,
+            "ttm_squeeze_bars": ind.ttm_squeeze_bars,
+            "atr_coil_ratio": round(ind.atr_coil_ratio, 2),
+            "ext_z": round(ind.ext_z, 2),
+            "clv": round(ind.clv, 2),
+            "cbr": round(ind.cbr, 2),
+            "sweep_trap_bull": ind.sweep_trap_bull,
+            "sweep_trap_bear": ind.sweep_trap_bear,
             "atr14": ind.atr14,
             "atr_pct": round(ind.atr_pct, 2),
             "bb_width_pct_rank": round(ind.bb_width_pct_rank, 1),
@@ -320,7 +337,10 @@ def create_web_app(
 
     @app.get("/")
     def index() -> FileResponse:
-        return FileResponse(str(STATIC_DIR / "index.html"))
+        return FileResponse(
+            str(STATIC_DIR / "index.html"),
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
 
     @app.get("/api/screener")
     def get_screener() -> Dict[str, Any]:
@@ -348,6 +368,8 @@ def create_web_app(
                         "h4_score": round(e.h4_score, 1),
                         "d1_score": round(e.d1_score, 1),
                         "w1_score": round(e.w1_score, 1),
+                        "velocity": round(e.velocity, 1),
+                        "quadrant": e.quadrant,
                     }
                     for e in res.strength_matrix.ranked
                 ],
