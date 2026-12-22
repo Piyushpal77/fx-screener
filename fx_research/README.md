@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 23
+# FX Research · Release 1 through Milestone 24
+
+[Profit capture](http://127.0.0.1:8765/?view=lab&model=capture) compares seven breakout exits. See [methods and results](docs/MILESTONE_24.md).
 
 [Follow-through](http://127.0.0.1:8765/?view=lab&model=followthrough) compares breakout profitability, remaining movement and currency limits. See [methods and results](docs/MILESTONE_23.md).
 

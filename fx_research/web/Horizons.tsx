@@ -11,6 +11,7 @@ import Continuation from "./Continuation";
 import Quality from "./Quality";
 import Retest from "./Retest";
 import Follow from "./Follow";
+import Capture from "./Capture";
 type Row = {
   symbol: string;
   bars: number;
@@ -61,7 +62,8 @@ export default function Horizons() {
             model !== "continuation" &&
             model !== "quality" &&
             model !== "retest" &&
-            model !== "followthrough"
+            model !== "followthrough" &&
+            model !== "capture"
               ? "on"
               : ""
           }
@@ -147,8 +149,16 @@ export default function Horizons() {
         >
           M23 · Follow-through
         </button>
+        <button
+          className={model === "capture" ? "on" : ""}
+          onClick={() => choose("capture")}
+        >
+          M24 · Profit capture
+        </button>
       </div>
-      {model === "followthrough" ? (
+      {model === "capture" ? (
+        <Capture />
+      ) : model === "followthrough" ? (
         <Follow />
       ) : model === "retest" ? (
         <Retest />

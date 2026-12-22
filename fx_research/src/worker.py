@@ -139,7 +139,18 @@ def run(db, frames, refresh=True):
 
                 followthrough.build(db)
             except Exception:
-                logging.getLogger(__name__).exception("Follow-through study unavailable")
+                logging.getLogger(__name__).exception(
+                    "Follow-through study unavailable"
+                )
+            else:
+                try:
+                    from . import capture
+
+                    capture.build(db)
+                except Exception:
+                    logging.getLogger(__name__).exception(
+                        "Profit capture study unavailable"
+                    )
     day = datetime.now(UTC).date().isoformat()
     dest = ROOT / ("backup-" + day + ".sqlite")
     if not dest.exists():
