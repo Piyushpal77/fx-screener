@@ -1,0 +1,28 @@
+.unified .evidenceStrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 1px;
+  background: #859aad30;
+}
+.unified .evidenceStrip div {
+  background: #102333;
+  color: #e8f1f6;
+  padding: 14px;
+}
+.unified .evidenceStrip strong {
+  display: block;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+.unified .evidenceStrip small {
+  color: #a8c9db;
+}
+.unified .focusHorizon {
+  background: #269e9f20;
+  font-weight: 700;
+}
+.unified input[type="checkbox"] {
+  width: auto;
+  vertical-align: middle;
+}

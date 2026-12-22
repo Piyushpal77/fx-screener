@@ -110,6 +110,15 @@ def run(db, frames, refresh=True):
                     move_lab.build(db)
                 except Exception:
                     logging.getLogger(__name__).exception("Movement study unavailable")
+                else:
+                    try:
+                        from . import consolidation
+
+                        consolidation.build(db)
+                    except Exception:
+                        logging.getLogger(__name__).exception(
+                            "Forecast dashboard unavailable"
+                        )
             try:
                 from . import confidence
 

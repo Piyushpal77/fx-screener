@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Trial from "./Trial";
 import Opportunities from "./Opportunities";
 import Rotation from "./Rotation";
@@ -17,6 +17,7 @@ import Cross from "./Cross";
 import Audit from "./Audit";
 import Legs from "./Legs";
 import Moves from "./Moves";
+const Unified = lazy(() => import("./Unified"));
 type Row = {
   symbol: string;
   bars: number;
@@ -54,6 +55,12 @@ export default function Horizons() {
     <>
       <div className="filters">
         <button
+          className={model === "unified" ? "on" : ""}
+          onClick={() => choose("unified")}
+        >
+          M30 · Forecast dashboard
+        </button>
+        <button
           className={
             !adaptive &&
             model !== "trial" &&
@@ -73,7 +80,8 @@ export default function Horizons() {
             model !== "cross" &&
             model !== "audit" &&
             model !== "legs" &&
-            model !== "moves"
+            model !== "moves" &&
+            model !== "unified"
               ? "on"
               : ""
           }
@@ -196,7 +204,11 @@ export default function Horizons() {
           M29 · Delayed entry
         </button>
       </div>
-      {model === "moves" ? (
+      {model === "unified" ? (
+        <Suspense fallback={<p>Loading forecasts…</p>}>
+          <Unified />
+        </Suspense>
+      ) : model === "moves" ? (
         <Moves />
       ) : model === "legs" ? (
         <Legs />

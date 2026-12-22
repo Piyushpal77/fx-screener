@@ -30,6 +30,15 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/consolidation")
+def consolidation():
+    data = cached("consolidation/latest.json", {})
+    data["stale"] = data.get("batch", {}).get("cutoff") != latest(
+        "H4", int(time.time()) - 90
+    )
+    return data
+
+
 @app.get("/api/move-lab")
 def move_lab():
     data = cached("move_lab/latest.json", {})

@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 29
+# FX Research · Release 1 through Milestone 30
+
+[Unified forecast dashboard](http://127.0.0.1:8765/?view=lab&model=unified) compares historical results and separately recorded prospective evidence. See [methods and results](docs/MILESTONE_30.md).
 
 [Delayed entry](http://127.0.0.1:8765/?view=lab&model=moves) compares M11 and exhaustion entries after modeled costs. See [methods and results](docs/MILESTONE_29.md).
 
