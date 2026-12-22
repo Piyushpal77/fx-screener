@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 20
+# FX Research · Release 1 through Milestone 21
+
+[Setup quality](http://127.0.0.1:8765/?view=lab&model=quality) evaluates pullbacks and breakout persistence. See [methods and results](docs/MILESTONE_21.md).
 
 [Trend continuation and breakouts](http://127.0.0.1:8765/?view=lab&model=continuation) compares pullback resumptions, range pressure and confirmed breakouts. See [methods and results](docs/MILESTONE_20.md).
 

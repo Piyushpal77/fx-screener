@@ -167,6 +167,13 @@ with sync_playwright() as p:
             assert panel.locator("table").last.locator("tbody tr").count() == 3
             panel.get_by_text("30 bars", exact=True).click()
             panel.get_by_label("Breakout sample").select_option("forward")
+        if page.request.get("http://127.0.0.1:8765/api/quality").json().get("batch"):
+            page.get_by_text("M21 · Setup quality", exact=True).click()
+            panel = page.locator(".quality")
+            panel.get_by_text("Pullback and breakout quality", exact=True).wait_for()
+            assert panel.locator("table").last.locator("tbody tr").count() == 3
+            panel.get_by_text("30 bars", exact=True).click()
+            panel.get_by_label("Quality sample").select_option("forward")
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

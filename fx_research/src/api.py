@@ -30,6 +30,15 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/quality")
+def quality():
+    data = cached("setup_quality/latest.json", {})
+    data["stale"] = data.get("batch", {}).get("cutoff") != latest(
+        "H4", int(time.time()) - 90
+    )
+    return data
+
+
 @app.get("/api/continuation")
 def continuation():
     data = cached("continuation/latest.json", {})

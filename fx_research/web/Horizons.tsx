@@ -8,6 +8,7 @@ import Reversal from "./Reversal";
 import Exits from "./Exits";
 import Persistence from "./Persistence";
 import Continuation from "./Continuation";
+import Quality from "./Quality";
 type Row = {
   symbol: string;
   bars: number;
@@ -55,7 +56,8 @@ export default function Horizons() {
             model !== "reversal" &&
             model !== "exits" &&
             model !== "persistence" &&
-            model !== "continuation"
+            model !== "continuation" &&
+            model !== "quality"
               ? "on"
               : ""
           }
@@ -123,8 +125,16 @@ export default function Horizons() {
         >
           M20 · Breakouts
         </button>
+        <button
+          className={model === "quality" ? "on" : ""}
+          onClick={() => choose("quality")}
+        >
+          M21 · Setup quality
+        </button>
       </div>
-      {model === "continuation" ? (
+      {model === "quality" ? (
+        <Quality />
+      ) : model === "continuation" ? (
         <Continuation />
       ) : model === "persistence" ? (
         <Persistence />
