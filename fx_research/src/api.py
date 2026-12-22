@@ -30,6 +30,15 @@ def cached(name, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+@app.get("/api/exits")
+def exits():
+    data = cached("exits/latest.json", {})
+    data["stale"] = data.get("batch", {}).get("t") != latest(
+        "H4", int(time.time()) - 90
+    )
+    return data
+
+
 @app.get("/api/reversal")
 def reversal():
     data = cached("reversal/latest.json", {})

@@ -140,6 +140,12 @@ with sync_playwright() as p:
             panel.get_by_text("Exhaustion reversals", exact=True).wait_for()
             assert panel.locator("table").first.locator("tbody tr").count() == 4
             panel.get_by_label("Reversal sample").select_option("forward")
+        if page.request.get("http://127.0.0.1:8765/api/exits").json().get("batch"):
+            page.get_by_text("M18 · Exits", exact=True).click()
+            panel = page.locator(".exitStudy")
+            panel.get_by_text("Adaptive exit study", exact=True).wait_for()
+            assert panel.locator("table").first.locator("tbody tr").count() == 6
+            panel.get_by_label("Exit sample").select_option("forward")
         page.set_viewport_size({"width": 390, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width": 1440, "height": 940})

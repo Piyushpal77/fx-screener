@@ -5,6 +5,7 @@ import Rotation from "./Rotation";
 import RegimeLab from "./RegimeLab";
 import Confidence from "./Confidence";
 import Reversal from "./Reversal";
+import Exits from "./Exits";
 type Row = {
   symbol: string;
   bars: number;
@@ -49,7 +50,8 @@ export default function Horizons() {
             model !== "rotation" &&
             model !== "regimes" &&
             model !== "confidence" &&
-            model !== "reversal"
+            model !== "reversal" &&
+            model !== "exits"
               ? "on"
               : ""
           }
@@ -99,8 +101,16 @@ export default function Horizons() {
         >
           M17 · Reversals
         </button>
+        <button
+          className={model === "exits" ? "on" : ""}
+          onClick={() => choose("exits")}
+        >
+          M18 · Exits
+        </button>
       </div>
-      {model === "reversal" ? (
+      {model === "exits" ? (
+        <Exits />
+      ) : model === "reversal" ? (
         <Reversal />
       ) : model === "confidence" ? (
         <Confidence />

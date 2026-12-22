@@ -1,4 +1,6 @@
-# FX Research · Release 1 through Milestone 17
+# FX Research · Release 1 through Milestone 18
+
+[Adaptive exits](http://127.0.0.1:8765/?view=lab&model=exits) evaluates targets, stops and holding times. See [methods and results](docs/MILESTONE_18.md).
 
 [Exhaustion reversals](http://127.0.0.1:8765/?view=lab&model=reversal) compares entry timing, attainable moves and simulated outcomes. See [methods and results](docs/MILESTONE_17.md).
 
