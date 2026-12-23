@@ -20,6 +20,25 @@ BASE = ROOT / "independent"
 RECORD = struct.Struct(">IIIIIf")
 SYMBOLS = tuple(PAIRS[:-1])
 START = "2024-12"
+MAX_ATTEMPTS = 5
+
+
+def retry_delay(exc, attempt):
+    """Return backoff seconds for transient errors or raise on permanent HTTP codes."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code in (403, 404):
+            raise exc
+        if code in (429, 503):
+            header = exc.response.headers.get("Retry-After", "")
+            try:
+                wait = float(header)
+                if math.isfinite(wait) and wait >= 0:
+                    return min(max(wait, 1.0), 30.0)
+            except ValueError:
+                pass
+            return float(min(2 * (2**attempt), 20))
+    return float(1 + attempt)
 
 
 def decode(raw, s, month):
@@ -108,7 +127,7 @@ def get_one(client, s, month, scheme, current):
         ):
             return "cached"
     url = address(s, month, scheme)
-    for attempt in range(3):
+    for attempt in range(MAX_ATTEMPTS):
         try:
             with client.stream("GET", url) as response:
                 response.raise_for_status()
@@ -138,15 +157,9 @@ def get_one(client, s, month, scheme, current):
             atomic(pointer, item)
             return "received"
         except (httpx.HTTPError, lzma.LZMAError, ValueError) as exc:
-            if attempt == 2:
+            if attempt == MAX_ATTEMPTS - 1:
                 raise
-            if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in (
-                403,
-                404,
-                429,
-            ):
-                raise
-            time.sleep(1 + attempt)
+            time.sleep(retry_delay(exc, attempt))
     return "missing"
 
 
@@ -166,9 +179,10 @@ def collect(scheme="https", recent=False, minutes=False):
     BASE.mkdir(exist_ok=True, parents=True)
     failures = {}
     counts = {}
+    workers = 2 if scheme == "https" else 5
     with (
         httpx.Client(timeout=16, trust_env=True) as client,
-        ThreadPoolExecutor(5) as pool,
+        ThreadPoolExecutor(workers) as pool,
     ):
         jobs = {
             pool.submit(get_one, client, s, m, scheme, current): s + "." + m

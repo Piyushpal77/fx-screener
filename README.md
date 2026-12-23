@@ -29,9 +29,20 @@ Built with **Textual** (interactive TUI dashboard) and **Rich** (one-shot CLI & 
 
 ---
 
-## Quick Start — Side-by-Side V1 & V2 Launchers
+## Quick Start — Side-by-Side Research & Screener Launchers
 
-Both versions live side-by-side in this workspace with independent packages, configs, caches, and ports so you can even run both simultaneously to compare signals live:
+All three systems live side-by-side in this workspace with independent packages, configs, databases/ledgers, and ports so you can run them simultaneously:
+
+### 0. Launch **FX Research Terminal** (`fx_research` — Port `8765`, Release 1 through Milestone 40)
+Double-click `run_research.bat` in Windows Explorer, or run:
+```powershell
+.\run_research.bat
+```
+- **Directory**: `fx_research` | **Default URL**: `http://127.0.0.1:8765/` | **Stop**: `.\run_research.bat --stop`
+- Isolated H4/D1 quantitative research, walk-forward validation, and prospective monitoring terminal covering all 28 G8 pairs (plus baseline tracking for `USD/INR` and spot metals diagnostics):
+  - **FX Command Centre (`/?view=command`)**: Archived H4 charts with `±1 ATR` volatility bands, `M11` / `M13 selected` / `Exhaustion + 3` watchlists, multi-horizon alignment (`6`, `12`, `30` bars), ranked opportunities & cross-pair active lifecycle blotter, currency concentration breakdown, H4 capture deadline audit, 21-bar calendar coverage diagnostics, and CSV/JSON research exports.
+  - **Unified Forecast Dashboard & Prediction Lab (`/?view=lab&model=unified`)**: SHA-256 protocol-locked historical walk-forward benchmarks (`M10`–`M31`), modeled spread/slippage/carry cost stress (`1×` and `2×` costs), rolling 12-cycle prospective monitor, chronological H1/M15 Entry & Exit lab, frozen holdout validation, and Dukascopy/ECB-verified NY-close D1 diagnostics.
+  - See `fx_research/README.md` and `fx_research/docs/MILESTONE_5.md` through `MILESTONE_40.md` for full methods and verification rules. Both screeners below remain completely independent of `fx_research/runtime`.
 
 ### 1. Launch **FX Screener 2.0** (`fx_screener2` — Port `8060`)
 Double-click `run_screener2.bat` (or `FX Screener2\run_screener2.bat`) in Windows Explorer, or run:

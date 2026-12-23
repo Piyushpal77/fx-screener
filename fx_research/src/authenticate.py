@@ -6,7 +6,7 @@ import time
 import httpx
 
 from .daily import hash_file, read_json
-from .duka import BASE, address, atomic, decode
+from .duka import BASE, MAX_ATTEMPTS, address, atomic, decode, retry_delay
 
 
 def confirm(client, item, cache):
@@ -14,13 +14,20 @@ def confirm(client, item, cache):
     url = address(symbol, month, "https")
     target = cache / f"{symbol}-{month}.bi5"
     if not target.exists():
-        with client.stream("GET", url) as response:
-            response.raise_for_status()
-            data = bytearray()
-            for chunk in response.iter_bytes(8192):
-                data.extend(chunk)
-                if len(data) > 65536:
-                    raise ValueError("Archive too large")
+        for attempt in range(MAX_ATTEMPTS):
+            try:
+                with client.stream("GET", url) as response:
+                    response.raise_for_status()
+                    data = bytearray()
+                    for chunk in response.iter_bytes(8192):
+                        data.extend(chunk)
+                        if len(data) > 65536:
+                            raise ValueError("Archive too large")
+                break
+            except httpx.HTTPError as exc:
+                if attempt == MAX_ATTEMPTS - 1:
+                    raise
+                time.sleep(retry_delay(exc, attempt))
         decode(bytes(data), symbol, month)
         if hashlib.sha256(data).hexdigest() != item["digest"]:
             raise ValueError(f"Changed source {symbol} {month}")

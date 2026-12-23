@@ -9,13 +9,30 @@ import time
 from datetime import UTC, datetime
 
 from .experiments import CORE, MACRO, init, process, record
-from .feed import ROOT, atomic, collect, manifest
+from .feed import PAIRS, ROOT, atomic, collect, manifest
 from .ledger import backup, connect, latest, update
 from .macro import capture_macro
 from .rules import VERSION, load
 
+ZERO_FEED_WAIT = 780
+FULL_BASKET_WAIT = 360
 
-def run(db, frames, refresh=True):
+
+def feed_ready(log, frame, due, now):
+    """Defer locking a cycle while Yahoo is still publishing the just-closed bar."""
+    g8 = PAIRS[:-1]
+    ready = sum(
+        not log.get(f"{s}.{frame}", {}).get("error")
+        and log.get(f"{s}.{frame}", {}).get("last", 0) >= due
+        for s in g8
+    )
+    elapsed = now - due
+    if ready == 0 and 0 <= elapsed <= ZERO_FEED_WAIT:
+        return False
+    return not (ready < len(g8) and 0 <= elapsed <= FULL_BASKET_WAIT)
+
+
+def run(db, frames, refresh=True, clock=time.time):
     cache = manifest()
     full = not cache or any(
         time.time() - v.get("last", 0) > 25 * 86400
@@ -31,19 +48,30 @@ def run(db, frames, refresh=True):
         raise RuntimeError(
             "No fresh source available. Leave cycles pending for recovery."
         )
+    completed = []
     for f in frames:
+        now = int(clock())
+        due = latest(f, now - 30)
+        if refresh and not feed_ready(log, f, due, now):
+            logging.getLogger(__name__).info(
+                "Waiting for complete %s bars at cutoff %s before locking cycle",
+                f,
+                due,
+            )
+            continue
         bars, _, rules = load(log, f)
         previous = db.execute(
             "SELECT max(cutoff) FROM cycles WHERE frame=? AND version=?", (f, VERSION)
         ).fetchone()[0]
         update(db, f, log, bars, rules)
+        completed.append(f)
         try:
             process(db, f, bars, rules, previous, preview=not refresh)
         except Exception:
             logging.getLogger(__name__).exception(
                 "Experiment failed for %s. Baseline preserved.", f
             )
-    if refresh and "H4" in frames:
+    if refresh and "H4" in completed:
         try:
             from .horizon import build
 
@@ -119,6 +147,15 @@ def run(db, frames, refresh=True):
                         logging.getLogger(__name__).exception(
                             "Forecast dashboard unavailable"
                         )
+                    else:
+                        try:
+                            from . import forecast_monitor
+
+                            forecast_monitor.refresh()
+                        except Exception:
+                            logging.getLogger(__name__).exception(
+                                "Immediate ranking record failed"
+                            )
             try:
                 from . import confidence
 

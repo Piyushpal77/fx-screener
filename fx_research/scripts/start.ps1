@@ -9,6 +9,7 @@ function Start-FxResearchProcess([string]$name,[string[]]$arguments) {
     if(Test-Path $pidFile) {
         $previous = Get-Process -Id ([int](Get-Content $pidFile)) -ErrorAction SilentlyContinue
         if ($previous -and $previous.ProcessName -like 'python*') { return }
+        Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
     }
     $job = Start-Process -FilePath $python -ArgumentList $arguments -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardError "runtime\$name.err.log" -RedirectStandardOutput "runtime\$name.log"
     $job.Id | Set-Content $pidFile

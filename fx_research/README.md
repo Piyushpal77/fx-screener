@@ -1,4 +1,22 @@
-# FX Research · Release 1 through Milestone 31
+# FX Research · Release 1 through Milestone 40
+
+[Operational resilience](http://127.0.0.1:8765/?view=diagnostics&daily=1) adds Dukascopy HTTPS rate-limit backoff, launcher lifecycle cleanup and frozen-digest verification. See [operations and release checks](docs/MILESTONE_40.md).
+
+[Ranked blotter and active lifecycle](http://127.0.0.1:8765/) surfaces cross-pair prospective windows, ranked M11 calls, CSV/JSON exports and direct workspace navigation. See [blotter, exports and navigation](docs/MILESTONE_39.md).
+
+[Forecast coverage](http://127.0.0.1:8765/) diagnoses original, recovered and unavailable windows against the 21-bar H4 calendar. See [calendar audit](docs/MILESTONE_38.md).
+
+[M11 horizon comparison](http://127.0.0.1:8765/) classifies 6, 12 and 30 bar original M11 calls into aligned, conflicting and single-horizon setups. See [classification rules](docs/MILESTONE_37.md).
+
+[Currency breakdown](http://127.0.0.1:8765/) measures base and quote currency concentration across ranked M11 calls. See [exposure counts](docs/MILESTONE_36.md).
+
+[Forecast lifecycle](http://127.0.0.1:8765/) tracks prospective confirmation, scheduled entry, open windows, price gaps and settlement. See [state definitions](docs/MILESTONE_35.md).
+
+[H4 capture audit](http://127.0.0.1:8765/) reconciles baseline capture, forecast issuance and ranking deadlines across three SQLite ledgers. See [deadline rules](docs/MILESTONE_34.md).
+
+[Pair forecast history](http://127.0.0.1:8765/) separates pair-level prospective outcomes from the four historical replay periods. See [accounting and endpoints](docs/MILESTONE_33.md).
+
+[FX command centre](http://127.0.0.1:8765/) provides archived H4 charts, multi-engine watchlists and isolated calendar reconstructions. See [design and reconciliation](docs/MILESTONE_32.md).
 
 [Forecast dashboard](http://127.0.0.1:8765/?view=lab&model=unified) ranks M11 research calls and monitors prospective results. See [ranking and operational checks](docs/MILESTONE_31.md).
 
@@ -97,8 +115,11 @@ Run `.venv/Scripts/python.exe -m src.research` independently. A low-priority pro
 ```powershell
 .venv/Scripts/python.exe -m pytest -q
 .venv/Scripts/ruff.exe check src tests
+node --test tests/currency.test.mjs tests/horizonComparison.test.mjs
 .venv/Scripts/python.exe tests/browser_smoke.py
 ```
+
+From the workspace root you can also launch or stop the local terminal with `.\run_research.bat` and `.\run_research.bat --stop`. Read-only CSV and JSON exports of current forecasts and prospective audit records are served at `/api/command/export?scope=forecasts&format=csv` and `/api/command/export?scope=prospective&format=csv`.
 
 The browser test uses installed Chrome and a running terminal with EUR/USD candles. It checks chart pixels, horizon switching, selection and the 33 instrument rows. Unit tests use isolated data. Set FX_HOME to an isolated absolute directory when running a separate test instance.
 

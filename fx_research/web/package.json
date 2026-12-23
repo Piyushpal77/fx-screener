@@ -1,6 +1,7 @@
 {
   "name": "fx-terminal",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build"
   },

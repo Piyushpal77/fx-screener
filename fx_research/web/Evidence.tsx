@@ -28,13 +28,15 @@ export function ModelPicker({
     </select>
   );
 }
-type Decision = { direction: number; groups: string[]; rank: number | null };
+type Decision = { direction: number; groups?: string[]; rank: number | null };
 export function delta(a?: Decision | null, b?: Decision | null) {
   if (!a || !b) return [];
+  const ga = a.groups || [],
+    gb = b.groups || [];
   return [
     ...(a.direction !== b.direction ? ["Direction"] : []),
-    ...a.groups.filter((g) => !b.groups.includes(g)).map((g) => "+" + g),
-    ...b.groups.filter((g) => !a.groups.includes(g)).map((g) => "−" + g),
+    ...ga.filter((g) => !gb.includes(g)).map((g) => "+" + g),
+    ...gb.filter((g) => !ga.includes(g)).map((g) => "−" + g),
   ];
 }
 const utc = (t: number) =>
@@ -79,8 +81,15 @@ type Report = {
 };
 function decision(x: RecordRow | undefined, m: Model) {
   return m === "baseline"
-    ? x?.baseline && { ...x.baseline, direction: x.baseline.Momentum }
-    : x?.[m]?.data;
+    ? x?.baseline && {
+        ...x.baseline,
+        direction: x.baseline.Momentum,
+        groups: x.baseline.groups || [],
+      }
+    : x?.[m]?.data && {
+        ...x[m].data,
+        groups: x[m].data.groups || [],
+      };
 }
 export default function Evidence({
   symbol,
