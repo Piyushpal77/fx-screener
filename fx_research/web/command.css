@@ -71,6 +71,54 @@
 .currencyBreakdown td button {
   white-space: nowrap;
 }
+.commandBlotter .blotterBar,
+.commandBlotter .blotterSub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 14px 12px;
+}
+.commandBlotter .blotterActions,
+.commandBlotter .blotterSelects {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.commandBlotter .blotterActions a {
+  color: #69dec5;
+  font-size: 12px;
+  text-decoration: none;
+}
+.commandBlotter .blotterActions a:hover {
+  text-decoration: underline;
+}
+.commandBlotter input[type="checkbox"] {
+  width: auto;
+  accent-color: #41d8b2;
+}
+.commandBlotter select {
+  background: #152439;
+  color: #d8e7f6;
+  padding: 6px 8px;
+  border: 1px solid #31445d;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.commandBlotter td button {
+  padding: 5px 8px;
+  font-size: 12px;
+  background: #192d43;
+  color: #d8e7f6;
+}
+.commandBlotter td button:hover {
+  background: #28506a;
+}
+.commandBlotter .scroll {
+  max-height: 320px;
+}
 .lifePanel {
   border-top: 1px solid #273b52;
   padding-top: 12px;

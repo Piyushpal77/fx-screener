@@ -31,8 +31,10 @@ const delay = (start: number, t: number | null) =>
 
 export default function CaptureAudit({
   capture: c,
+  armed = false,
 }: {
   capture: Capture | null;
+  armed?: boolean;
 }) {
   if (!c)
     return (
@@ -40,18 +42,27 @@ export default function CaptureAudit({
         Capture audit unavailable
       </p>
     );
+  const offlineOnly =
+    c.missed > 0 &&
+    c.rows
+      .filter((r) => r.state !== "Recorded" && !r.open)
+      .every((r) => r.state === "H4 capture · reconstructed");
   return (
     <details className="captureAudit">
       <summary>
         <b>H4 capture audit</b> ·{" "}
-        <span className={c.missed ? "warn" : "dim"}>
+        <span className={c.missed && !offlineOnly ? "warn" : "dim"}>
           {c.rows.length
             ? c.recorded +
               " recorded · " +
               c.missed +
-              " missed" +
+              (offlineOnly ? " missed (worker was offline)" : " missed") +
               (c.activeDeadline ? " · 1 pending" : "")
             : "Waiting for first eligible close"}
+        </span>{" "}
+        ·{" "}
+        <span className={armed ? "pos" : "warn"}>
+          {armed ? "Worker armed" : "Worker offline"}
         </span>{" "}
         ·{" "}
         {c.activeDeadline
@@ -62,6 +73,13 @@ export default function CaptureAudit({
         Joint tracking began {utc(c.registered)}. Earlier closes are excluded.
         Next scheduled close {utc(c.upcoming)} · deadline {utc(c.deadline)}.
       </p>
+      {offlineOnly && armed && (
+        <p className="pos">
+          Earlier missed closes were reconstructed after the worker was stopped
+          and are never backfilled as prospective. Live worker is now online and
+          armed for {local(c.upcoming)}.
+        </p>
+      )}
       {c.activeDeadline && (
         <p className="warn">
           {c.rows[0].state} · deadline {utc(c.activeDeadline)}

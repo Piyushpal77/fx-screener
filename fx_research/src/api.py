@@ -9,7 +9,7 @@ import duckdb
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import evidence, integrity, lab_report
@@ -49,7 +49,7 @@ def consolidation():
 
 @app.get("/api/command")
 def command_centre():
-    from . import capture_audit
+    from . import blotter, capture_audit
     from .command_centre import combine
 
     data = combine(consolidation(), cached("command_centre/latest.json", {}))
@@ -57,7 +57,52 @@ def command_centre():
         data["capture"] = capture_audit.read(int(time.time()))
     except sqlite3.Error, OSError, ValueError, KeyError, TypeError:
         data["capture"] = None
+    try:
+        data["active"] = blotter.active_lifecycle(data)
+    except (
+        sqlite3.Error,
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        duckdb.Error,
+    ):
+        data["active"] = None
     return data
+
+
+@app.get("/api/command/export")
+def command_export(scope: str = "forecasts", format: str = "csv", n: int | None = None):
+    from . import blotter
+    from .command_centre import combine
+
+    if (
+        scope not in ("forecasts", "prospective")
+        or format not in ("csv", "json")
+        or (n is not None and n not in blotter.audit.STEPS)
+    ):
+        raise HTTPException(400, "Invalid export query")
+    data = combine(consolidation(), cached("command_centre/latest.json", {}))
+    if not data.get("batch"):
+        raise HTTPException(503, "Forecast archive unavailable")
+    try:
+        if scope == "forecasts":
+            rows = blotter.forecast_rows(data, n)
+            columns = blotter.FORECAST_COLUMNS
+        else:
+            rows = blotter.prospective_rows(data, n)
+            columns = blotter.PROSPECTIVE_COLUMNS
+    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(503, "Export unavailable") from exc
+    if format == "json":
+        return {"cutoff": data["batch"]["cutoff"], "scope": scope, "rows": rows}
+    suffix = f"-{n}h4" if n is not None else ""
+    filename = f"fx-research-{scope}{suffix}.csv"
+    return Response(
+        content=blotter.to_csv(rows, columns),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @app.get("/api/command/{symbol}/{n}")

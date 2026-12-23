@@ -71,3 +71,36 @@
   font-weight: bold;
   font-variant-numeric: tabular-nums;
 }
+.unified .unifiedNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.unified .unifiedLinks {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.unified .unifiedLinks a {
+  color: #56d8b7;
+  font-size: 13px;
+  text-decoration: none;
+}
+.unified .unifiedLinks a:hover {
+  text-decoration: underline;
+}
+.unified .pairLink {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #69dec5;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.unified .pairLink:hover {
+  text-decoration: underline;
+}

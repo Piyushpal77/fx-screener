@@ -8,6 +8,7 @@ import EngineView, { type Engines } from "./Engines";
 import Horizons from "./Horizons";
 import Trades from "./Trades";
 import Evidence, { delta, models, ModelPicker, type Model } from "./Evidence";
+import { isPlainLeftClick, navigateUrl, readParams } from "./nav";
 const Command = lazy(() => import("./Command"));
 type Signal = {
   Momentum: number;
@@ -119,14 +120,11 @@ function App() {
   const [data, load] = useState<Terminal>(),
     [error, fail] = useState(""),
     [f, frame] = useState("H4"),
-    [s, pick] = useState("EURUSD"),
+    [rawSymbol, pick] = useState(
+      () => readParams().get("pair")?.toUpperCase() || "EURUSD",
+    ),
     [tab, navigate] = useState(() =>
-      Math.max(
-        0,
-        views.indexOf(
-          new URLSearchParams(location.search).get("view") || "command",
-        ),
-      ),
+      Math.max(0, views.indexOf(readParams().get("view") || "command")),
     ),
     [group, choose] = useState(labels[0]),
     [method, setMethod] = useState("Momentum"),
@@ -160,9 +158,20 @@ function App() {
       clearInterval(id);
     };
   }, [method, subset]);
+  useEffect(() => {
+    const onPop = () => {
+      const p = readParams();
+      navigate(Math.max(0, views.indexOf(p.get("view") || "command")));
+      const sym = p.get("pair")?.toUpperCase();
+      if (sym && (!data || data.frames[f]?.rows[sym])) pick(sym);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [data, f]);
   if (!data) return <main>{error || "Opening FX Research…"}</main>;
   const cur = data.frames[f],
     rows = cur.rows,
+    s = rows[rawSymbol] ? rawSymbol : "EURUSD",
     r = rows[s].data,
     keys = Object.keys(rows),
     ready = keys.filter((k) => rows[k].data);
@@ -271,7 +280,17 @@ function App() {
             <h1>{tabs[tab]}</h1>
           </div>
           {tab === 9 ? (
-            <a href="?view=lab&model=unified">Performance monitor →</a>
+            <a
+              href="?view=lab&model=unified"
+              onClick={(e) => {
+                if (isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  navigateUrl({ view: "lab", model: "unified" });
+                }
+              }}
+            >
+              Performance monitor →
+            </a>
           ) : (
             <div className="switch">
               {["H4", "D1"].map((k) => (

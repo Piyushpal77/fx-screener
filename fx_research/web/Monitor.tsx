@@ -40,7 +40,15 @@ const stamp = (v?: number) =>
 const fmt = (v: number | null) => (v == null ? "—" : v.toFixed(4));
 const pct = (v: number | null) =>
   v == null ? "—" : (100 * v).toFixed(1) + "%";
-export default function Monitor({ ops, n }: { ops: Operations; n: number }) {
+export default function Monitor({
+  ops,
+  n,
+  inspect,
+}: {
+  ops: Operations;
+  n: number;
+  inspect?: (symbol: string, h: number) => void;
+}) {
   const [qualified, only] = useState(false);
   const m = ops.monitor,
     list = m?.rankings[n] ?? [],
@@ -117,7 +125,19 @@ export default function Monitor({ ops, n }: { ops: Operations; n: number }) {
                 {rows.map((r, i) => (
                   <tr key={r.symbol}>
                     <td>{i + 1}</td>
-                    <td>{r.symbol}</td>
+                    <td>
+                      {inspect ? (
+                        <button
+                          className="pairLink"
+                          aria-label={`Open ranked ${r.symbol} in Command centre`}
+                          onClick={() => inspect(r.symbol, n)}
+                        >
+                          {r.symbol}
+                        </button>
+                      ) : (
+                        r.symbol
+                      )}
+                    </td>
                     <td>{r.side > 0 ? "Long" : "Short"}</td>
                     <td>{fmt(r.peak)}</td>
                     <td>{pct(r.win)}</td>

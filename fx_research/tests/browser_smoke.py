@@ -47,6 +47,29 @@ with sync_playwright() as p:
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.set_viewport_size({"width": 1440, "height": 940})
     breakdown.locator("summary").click()
+    blotter = page.locator(".commandBlotter")
+    blotter.locator("summary").click()
+    blotter.get_by_role("button", name="Active lifecycle", exact=False).click()
+    blotter.get_by_label("Lifecycle horizon").select_option("12")
+    blotter.get_by_label("Lifecycle engine").select_option("all")
+    blotter.get_by_role("button", name="Ranked M11", exact=False).click()
+    exp_csv = page.request.get(
+        "http://127.0.0.1:8765/api/command/export?scope=forecasts&format=csv"
+    )
+    assert exp_csv.ok and len(exp_csv.text().splitlines()) == 85
+    exp_prosp = page.request.get(
+        "http://127.0.0.1:8765/api/command/export?scope=prospective&format=json"
+    )
+    assert exp_prosp.ok and exp_prosp.json()["scope"] == "prospective"
+    page.set_viewport_size({"width": 390, "height": 850})
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.set_viewport_size({"width": 1440, "height": 940})
+    blotter.get_by_text("Open unified monitor →", exact=True).click()
+    page.locator(".unified").wait_for()
+    page.locator(".unified table").last.locator("tbody .pairLink").first.click()
+    assert page.locator("h1").inner_text() == "Command centre"
+    page.get_by_role("button", name="12 bars", exact=True).click()
+    page.get_by_label("Inspect EURUSD").click()
     page.get_by_label("Pin EURUSD", exact=True).click()
     page.get_by_role("button", name="M11 by horizon", exact=True).click()
     page.get_by_label("Search pairs").fill("EUR/USD")

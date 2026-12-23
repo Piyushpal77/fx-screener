@@ -14,6 +14,8 @@ import Coverage, { type CoverageRow } from "./Coverage";
 import CurrencyBreakdown from "./CurrencyBreakdown";
 import { compareHorizons, steps } from "./horizonComparison";
 import CaptureAudit, { type Capture } from "./CaptureAudit";
+import Blotter, { type ActiveWindow } from "./Blotter";
+import { isPlainLeftClick, navigateUrl, readParams } from "./nav";
 
 type Row = {
   symbol: string;
@@ -27,6 +29,7 @@ type Row = {
   calls: Record<string, { net: number; win: number; peak: number }>;
 };
 type Data = {
+  active: ActiveWindow[] | null;
   coverage: CoverageRow[] | null;
   capture: Capture | null;
   batch: { origin: string; rows: Row[]; cutoff: number };
@@ -157,13 +160,34 @@ function Chart({
 export default function Command() {
   const [data, set] = useState<Data>(),
     [error, failed] = useState(false),
-    [n, step] = useState(12),
-    [selected, pick] = useState(""),
+    [n, step] = useState(() => {
+      const h = Number(readParams().get("n"));
+      return steps.includes(h as 6 | 12 | 30) ? h : 12;
+    }),
+    [selected, pick] = useState(
+      () => readParams().get("pair")?.toUpperCase() || "",
+    ),
     [query, search] = useState(""),
     [filter, change] = useState("All"),
     [compare, setCompare] = useState(false),
     [scale, zoom] = useState(72),
     [lines, toggle] = useState(true);
+  useEffect(() => {
+    const sync = () => {
+      const p = readParams();
+      if ((p.get("view") || "command") !== "command") return;
+      const h = Number(p.get("n"));
+      if (steps.includes(h as 6 | 12 | 30)) step(h);
+      const sym = p.get("pair")?.toUpperCase();
+      if (sym) {
+        change("All");
+        search("");
+        pick(sym);
+      }
+    };
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
   const [pins, pin] = useState<string[]>(() => {
     try {
       const a = JSON.parse(localStorage.getItem("fx.pins") || "[]");
@@ -310,7 +334,7 @@ export default function Command() {
             ?.scrollIntoView({ block: "start" });
         }}
       />
-      <CaptureAudit capture={error ? null : data.capture} />
+      <CaptureAudit capture={error ? null : data.capture} armed={ok} />
       <CurrencyBreakdown
         calls={ok && ops.monitor ? ranks : null}
         n={n}
@@ -319,6 +343,21 @@ export default function Command() {
           change("All");
           search("");
           pick(symbol);
+          document
+            .querySelector(".command .instrument")
+            ?.scrollIntoView({ block: "start" });
+        }}
+      />
+      <Blotter
+        ops={ops}
+        ok={ok}
+        n={n}
+        active={error ? null : (data.active ?? null)}
+        inspect={(symbol, h) => {
+          change("All");
+          search("");
+          pick(symbol);
+          step(h);
           document
             .querySelector(".command .instrument")
             ?.scrollIntoView({ block: "start" });
@@ -598,7 +637,17 @@ export default function Command() {
           {data.settled} settled · {data.pending} pending · {data.gaps}{" "}
           unresolved · Estimates use modeled costs. No live orders.
         </span>
-        <a href="?view=lab&model=unified">Inspect rankings and evidence →</a>
+        <a
+          href={`?view=lab&model=unified&n=${n}`}
+          onClick={(e) => {
+            if (isPlainLeftClick(e)) {
+              e.preventDefault();
+              navigateUrl({ view: "lab", model: "unified", n });
+            }
+          }}
+        >
+          Inspect rankings and evidence →
+        </a>
       </div>
     </div>
   );

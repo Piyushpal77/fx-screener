@@ -17,6 +17,7 @@ import Cross from "./Cross";
 import Audit from "./Audit";
 import Legs from "./Legs";
 import Moves from "./Moves";
+import { navigateUrl, readParams } from "./nav";
 const Unified = lazy(() => import("./Unified"));
 type Row = {
   symbol: string;
@@ -47,9 +48,24 @@ const fmt = (v?: number) => (v == null ? "—" : v.toFixed(2));
 const utc = (ts: number) =>
   new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 export default function Horizons() {
-  const [model, choose] = useState(
-    new URLSearchParams(location.search).get("model"),
-  );
+  const [model, setModelState] = useState(() => readParams().get("model"));
+  useEffect(() => {
+    const sync = () => setModelState(readParams().get("model"));
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const choose = (next: string | null) => {
+    setModelState(next);
+    const p = readParams();
+    navigateUrl(
+      {
+        view: p.get("view") || "lab",
+        model: next,
+        n: next === "unified" ? p.get("n") : null,
+      },
+      true,
+    );
+  };
   const adaptive = model === "adaptive";
   return (
     <>

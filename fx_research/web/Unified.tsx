@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./unified.css";
 import Monitor, { type Operations } from "./Monitor";
+import { isPlainLeftClick, navigateUrl, readParams } from "./nav";
 type Forecast = {
   symbol: string;
   n: number;
@@ -38,9 +39,27 @@ const side = (v?: number) =>
 const horizons = [6, 12, 30];
 export default function Unified() {
   const [data, set] = useState<Dashboard>(),
-    [n, horizon] = useState(12),
+    [n, setHorizon] = useState(() => {
+      const h = Number(readParams().get("n"));
+      return horizons.includes(h) ? h : 12;
+    }),
     [sample, select] = useState("forward"),
     [active, filter] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      const h = Number(readParams().get("n"));
+      if (horizons.includes(h)) setHorizon(h);
+    };
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const horizon = (next: number) => {
+    setHorizon(next);
+    navigateUrl({ view: "lab", model: "unified", n: next }, true);
+  };
+  const openInCommand = (symbol?: string, h = n) => {
+    navigateUrl({ view: "command", pair: symbol, n: h });
+  };
   useEffect(() => {
     let live = true;
     async function refresh() {
@@ -111,7 +130,7 @@ export default function Unified() {
           {data.pairs.length * 3} H4 observations · Research only
         </p>
       </div>
-      <div className="filters">
+      <div className="filters unifiedNav">
         <select
           aria-label="Forecast horizon"
           value={n}
@@ -123,8 +142,27 @@ export default function Unified() {
             </option>
           ))}
         </select>
+        <div className="unifiedLinks">
+          <a href="/api/command/export?scope=forecasts&format=csv" download>
+            Export forecasts CSV
+          </a>
+          <a href="/api/command/export?scope=prospective&format=csv" download>
+            Export prospective CSV
+          </a>
+          <a
+            href={`?view=command&n=${n}`}
+            onClick={(e) => {
+              if (isPlainLeftClick(e)) {
+                e.preventDefault();
+                openInCommand(undefined, n);
+              }
+            }}
+          >
+            Open Command centre →
+          </a>
+        </div>
       </div>
-      <Monitor ops={data.operations} n={n} />
+      <Monitor ops={data.operations} n={n} inspect={openInCommand} />
       <div className="evidenceStrip">
         {[
           ["Prospective cycles", data.cycles],
@@ -266,7 +304,15 @@ export default function Unified() {
           <tbody>
             {pairRows.map(({ symbol, directions, alignment, current: r }) => (
               <tr key={symbol}>
-                <td>{symbol}</td>
+                <td>
+                  <button
+                    className="pairLink"
+                    aria-label={`Open ${symbol} in Command centre`}
+                    onClick={() => openInCommand(symbol, n)}
+                  >
+                    {symbol}
+                  </button>
+                </td>
                 {directions.map((d, i) => (
                   <td
                     key={i}
