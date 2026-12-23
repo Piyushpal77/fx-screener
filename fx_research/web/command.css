@@ -196,9 +196,21 @@
   color: #69dec5;
 }
 .cmdTabs button,
+.cmdTabs .chartExpand,
 .commandBar button {
   padding: 7px 10px;
   font-size: 12px;
+}
+.cmdTabs .chartExpand {
+  border: 1px solid #2f435a;
+  border-radius: 5px;
+  color: #b6c8dd;
+  background: #142234;
+  text-decoration: none;
+}
+.cmdTabs .chartExpand:hover {
+  color: #69dec5;
+  border-color: #41d8b2;
 }
 .roster .cmdTabs {
   padding: 0 12px 12px;

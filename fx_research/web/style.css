@@ -370,6 +370,82 @@ td button {
   overflow: hidden;
   position: relative;
   margin: 0 10px;
+  background: #000000;
+}
+.chartFloatExpand {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 3;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: #b6c8dd;
+  background: #0a0a0acc;
+  border: 1px solid #2b3b4e;
+  border-radius: 4px;
+  text-decoration: none;
+}
+.chartFloatExpand:hover {
+  color: #ffffff;
+  border-color: #41d8b2;
+}
+.fullChartPage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000000;
+  color: #dce8f4;
+  z-index: 50;
+}
+.fullChartBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: #080808;
+  border-bottom: 1px solid #1e2833;
+}
+.fullChartTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fullChartOhlc {
+  color: #9fb4ca;
+  font: 11px/1.4 monospace;
+}
+.fullChartControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fullChartControls button,
+.fullChartControls a {
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 4px;
+  border: 1px solid #2b3b4e;
+  background: #11161c;
+  color: #dce8f4;
+  text-decoration: none;
+}
+.fullChartControls button.on {
+  border-color: #41d8b2;
+  color: #41d8b2;
+}
+.fullChartControls a:hover,
+.fullChartControls button:hover {
+  border-color: #69dec5;
+}
+.fullChartCanvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: #000000;
 }
 select {
   background: #17283a;
@@ -385,7 +461,7 @@ select {
   place-items: center;
   z-index: 2;
   color: #9aafc8;
-  background: #111b29;
+  background: #000000;
 }
 .stats {
   margin: 12px 18px 0;

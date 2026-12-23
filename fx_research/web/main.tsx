@@ -10,6 +10,7 @@ import Trades from "./Trades";
 import Evidence, { delta, models, ModelPicker, type Model } from "./Evidence";
 import { isPlainLeftClick, navigateUrl, readParams } from "./nav";
 const Command = lazy(() => import("./Command"));
+const FullChart = lazy(() => import("./FullChart"));
 type Signal = {
   Momentum: number;
   momentum: number;
@@ -873,4 +874,12 @@ function Results({ items }: { items: any[] }) {
     <p>No scored observations yet.</p>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  readParams().get("view") === "chart" ? (
+    <Suspense fallback={<div className="fullChartPage" />}>
+      <FullChart />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+);

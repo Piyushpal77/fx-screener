@@ -73,15 +73,21 @@ function Chart({
     const chart = createChart(ref.current!, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: "#0e1927" },
-        textColor: "#91a9c2",
+        background: { type: ColorType.Solid, color: "#000000" },
+        textColor: "#9fb4ca",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "#172638" },
-        horzLines: { color: "#1c2b3c" },
+        vertLines: { visible: false },
+        horzLines: { visible: false },
       },
-      timeScale: { timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderVisible: false },
+      timeScale: {
+        timeVisible: true,
+        secondsVisible: false,
+        borderVisible: false,
+        rightOffset: 10,
+      },
       crosshair: { mode: CrosshairMode.Normal },
     });
     const series = chart.addSeries(CandlestickSeries, {
@@ -119,7 +125,7 @@ function Chart({
             });
         chart.timeScale().setVisibleLogicalRange({
           from: Math.max(0, rows.length - scale),
-          to: rows.length + 2,
+          to: rows.length + 10,
         });
         chart.subscribeCrosshairMove((e) => {
           if (live)
@@ -559,6 +565,27 @@ export default function Command() {
               >
                 ± ATR
               </button>
+              <a
+                className="chartExpand"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${pair(s)} full screen chart`}
+                href={
+                  "?" +
+                  new URLSearchParams({
+                    view: "chart",
+                    pair: s,
+                    frame: "H4",
+                    cutoff: String(b.cutoff),
+                    scale: String(scale),
+                    atr: lines ? "1" : "0",
+                    ...(r?.price != null ? { price: String(r.price) } : {}),
+                    ...(r?.atr != null ? { atrValue: String(r.atr) } : {}),
+                  }).toString()
+                }
+              >
+                Full screen ↗
+              </a>
             </div>
           </div>
           <Chart

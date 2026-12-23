@@ -25,15 +25,19 @@ export default function Plot({
     const chart = createChart(el.current!, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: "#111b29" },
-        textColor: "#8d9fb7",
+        background: { type: ColorType.Solid, color: "#000000" },
+        textColor: "#9fb4ca",
         fontSize: 11,
       },
-      timeScale: { timeVisible: f === "H4", borderVisible: false },
+      timeScale: {
+        timeVisible: f === "H4",
+        borderVisible: false,
+        rightOffset: 10,
+      },
       rightPriceScale: { borderVisible: false },
       grid: {
-        vertLines: { color: "#192536" },
-        horzLines: { color: "#202d3d" },
+        vertLines: { visible: false },
+        horzLines: { visible: false },
       },
       crosshair: { mode: CrosshairMode.Normal },
     });
@@ -70,7 +74,7 @@ export default function Plot({
           );
           chart
             .timeScale()
-            .setVisibleLogicalRange({ from: d.length - 74, to: d.length + 3 });
+            .setVisibleLogicalRange({ from: d.length - 74, to: d.length + 10 });
           set("");
         }
       })
@@ -82,9 +86,29 @@ export default function Plot({
       chart.remove();
     };
   }, [s, f, version, archived, dataset]);
+  const expandUrl = dataset
+    ? undefined
+    : "?" +
+      new URLSearchParams({
+        view: "chart",
+        pair: s,
+        frame: f,
+        ...(archived ? { cutoff: String(version) } : {}),
+      }).toString();
   return (
     <div className="chart">
       <div style={{ height: "100%", width: "100%" }} ref={el} />
+      {expandUrl && (
+        <a
+          className="chartFloatExpand"
+          href={expandUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${s} full screen chart`}
+        >
+          ↗ Full screen
+        </a>
+      )}
       {msg && <div className="overlay">{msg}</div>}
     </div>
   );
