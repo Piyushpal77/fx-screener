@@ -1238,8 +1238,8 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="/static/auction.css">
-  <script src="/static/auction.js" defer></script>
+  <link rel="stylesheet" href="/static/auction.css?v=3">
+  <script src="/static/auction.js?v=3" defer></script>
 </head>
 <body>
 
@@ -1335,12 +1335,18 @@
             <select id="mp-filter" aria-label="Filter setups"><option>All</option><option>Long</option><option>Short</option><option>Mixed</option><option>Neutral</option><option>Data</option><option>E3</option></select></div>
             <div id="mp-list"></div></aside>
           <section id="mp-reader">
+            <div id="mp-controls" class="mp-line">
+              <label>TPO resolution <select id="mp-period"><option value="1">H1 · 60 min</option><option value="2">M30 · 30 min</option></select></label>
+              <label>Confirmation <select id="mp-confirm" disabled><option value="4">2 hours</option><option value="2">1 hour</option></select></label>
+              <small id="mp-status"></small>
+            </div>
             <div id="mp-focus"></div>
             <details id="mp-guide"><summary>Learn Market Profile · how to read the chart, flags and stars</summary></details>
             <details id="mp-research"><summary>Research table · every pair and all five strategies</summary>
             <div style="overflow:auto"><table><thead><tr><th>Pair</th><th>Rate</th><th>VAL</th><th>POC</th><th>VAH</th><th>E1</th><th>E2</th><th>E3</th><th>E4</th><th>E5</th></tr></thead><tbody id="mp-grid"></tbody></table></div></details>
           </section>
         </div>
+      </div>
       <div class="table-container" id="screener-table-view">
         <table>
           <thead>
@@ -1539,16 +1545,23 @@
 
     function startLiveQuoteStreamer() {
       if (liveQuoteStreamTimerId) clearInterval(liveQuoteStreamTimerId);
-      liveQuoteStreamTimerId = setInterval(async () => {
-        if (!screenerData || !screenerData.pairs) return;
+      const status = document.getElementById("status-source");
+      async function poll() {
         try {
-          const resp = await fetch(`/api/quotes?_t=${Date.now()}`);
-          if (!resp.ok) return;
+          if (!screenerData?.pairs) await loadScreenerData();
+          const resp = await fetch("/api/quotes", {cache:"no-store", signal:AbortSignal.timeout(8000)});
+          if (!resp.ok) throw Error(resp.status);
           const payload = await resp.json();
           const quotes = payload.quotes || {};
+          const stale = payload.feed_stale;
+          status.classList.toggle("stale", stale);
+          status.textContent = (stale ? "Stale · " : "") + payload.source + " • " + payload.last_updated.split(" ").pop();
+          status.title = "Last successful quote check. " + payload.fresh_count + " recent quotes";
           let anyChanged = false;
           screenerData.pairs.forEach(p => {
             const q = quotes[p.pair];
+            if (p.quoteStale !== (stale || !q?.recent)) anyChanged = true;
+            p.quoteStale = stale || !q?.recent;
             if (q && q.price !== undefined) {
               if (p.price !== q.price) {
                 markLiveTick(p.pair, q.price > p.price ? "up" : "down");
@@ -1594,8 +1607,18 @@
               }
             }
           }
-        } catch (e) {}
-      }, 15000);
+        } catch (e) {
+          status.classList.add("stale");
+          status.textContent = "Feed interrupted · retrying";
+          if (screenerData?.pairs) {
+            screenerData.pairs.forEach(p => p.quoteStale = true);
+            renderScreenerTable();
+          }
+        } finally {
+          liveQuoteStreamTimerId = setTimeout(poll, 10000);
+        }
+      }
+      poll();
     }
 
     function startAutoRefreshCountdown() {
@@ -2080,7 +2103,7 @@
                 ${exitBadge}
               </div>
             </td>
-            <td class="mono ${tickClass}" style="text-align:right; font-weight:600;">${tickArrow}${p.price.toFixed(p.decimals)}</td>
+            <td class="mono ${tickClass}" style="text-align:right; font-weight:600;">${p.quoteStale ? '<span title="No recent minute quote" style="color:#fbbf24">◷ </span>' : tickArrow}${p.price.toFixed(p.decimals)}</td>
             <td class="mono ${chgClass}" style="text-align:right;">${p.change_d1_pct >= 0 ? '+' : ''}${p.change_d1_pct.toFixed(2)}%</td>
             <td style="text-align:center;">${formatScoreCell(p.composite_score)}</td>
             <td style="text-align:center;"><span class="signal-badge ${getSignalClass(p.signal)}">${p.signal}</span></td>

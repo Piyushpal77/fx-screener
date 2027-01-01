@@ -387,6 +387,13 @@ def create_web_app(
             headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
         )
 
+    @app.get("/api/m30-profiles")
+    def get_m30_profiles():
+        path = STATIC_DIR.parents[2] / "FX Screener2" / "m30_profiles.json"
+        if not path.exists():
+            return {}
+        return FileResponse(path, media_type="application/json", headers={"Cache-Control":"no-store"})
+
     @app.get("/api/screener")
     def get_screener() -> Dict[str, Any]:
         state.ensure_fresh()
@@ -424,7 +431,10 @@ def create_web_app(
                 ],
             },
             "auction": auction_snapshot(state.universe_data),
-            "pairs": [_serialize_pair(p) for p in res.pairs],
+            "pairs": [dict(_serialize_pair(p),
+                           quoteStale=(datetime.now().timestamp() - state.last_quote_epoch > 75
+                                       or p.spec.pair not in state.recent_quotes))
+                      for p in res.pairs],
             "alerts": res.alert_pairs,
             "tracker": {
                 "summary": state.tracker.summary_stats(state.tracked_signals),

@@ -34,3 +34,5 @@
 #auction-view td,#auction-view th{padding:9px;text-align:right;white-space:nowrap}
 #auction-view tr{cursor:pointer}
 @media(max-width:900px){.mp-shell{display:block;height:auto}.mp-shell aside{max-height:210px}#mp-reader{overflow:visible}#auction-view .mp-strategy{grid-template-columns:1fr 80px} .mp-strategy span{grid-column:1/-1}.mp-open .left-pane{flex:1;height:100%}}
+#mp-controls{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #304157}
+#mp-controls select{color:#bfeaff;background:#152b42;border:1px solid #42617a;border-radius:6px;padding:7px;font:inherit}
