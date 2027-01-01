@@ -1238,6 +1238,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/static/auction.css">
+  <script src="/static/auction.js" defer></script>
 </head>
 <body>
 
@@ -1328,11 +1330,17 @@
       </div>
 
       <div class="table-container" id="auction-view" style="display:none">
-        <p style="padding:8px">Research · hourly TPO · closed bars UTC · live rate shared with Technical Analysis<br>
-        E1 migration · E2 acceptance · E3 failed auction · E4 breakout · E5 regime. Dash means no signal.</p>
-        <table><thead><tr><th>Pair</th><th>Rate</th><th>Close UTC</th><th>VAL</th><th>POC</th><th>VAH</th><th>E1</th><th>E2</th><th>E3</th><th>E4</th><th>E5</th></tr></thead>
-        <tbody id="auction-body"></tbody></table>
-      </div>
+        <div class="mp-shell">
+          <aside><div class="mp-tools"><input id="mp-find" placeholder="Find a pair" aria-label="Find currency pair">
+            <select id="mp-filter" aria-label="Filter setups"><option>All</option><option>Long</option><option>Short</option><option>Mixed</option><option>Neutral</option><option>Data</option><option>E3</option></select></div>
+            <div id="mp-list"></div></aside>
+          <section id="mp-reader">
+            <div id="mp-focus"></div>
+            <details id="mp-guide"><summary>Learn Market Profile · how to read the chart, flags and stars</summary></details>
+            <details id="mp-research"><summary>Research table · every pair and all five strategies</summary>
+            <div style="overflow:auto"><table><thead><tr><th>Pair</th><th>Rate</th><th>VAL</th><th>POC</th><th>VAH</th><th>E1</th><th>E2</th><th>E3</th><th>E4</th><th>E5</th></tr></thead><tbody id="mp-grid"></tbody></table></div></details>
+          </section>
+        </div>
       <div class="table-container" id="screener-table-view">
         <table>
           <thead>
@@ -2036,14 +2044,7 @@
     }
 
     function renderScreenerTable() {
-      const profiles = screenerData?.auction || {};
-      document.getElementById("auction-body").innerHTML = (screenerData?.pairs || []).filter(p => Object.hasOwn(profiles,p.pair)).map(p => {
-        const a = profiles[p.pair];
-        const cells = !a ? '<td colspan="9">Insufficient data</td>' :
-          '<td>'+a.asof.slice(5,16).replace('T',' ')+'</td>'+a.levels.map(x=>'<td>'+x.toFixed(p.decimals)+'</td>').join('')+
-          (a.stale || p.quoteStale ? '<td colspan="5">Stale</td>' : a.signals.map(s=>s>0?'<td class="bull-text">LONG</td>':s<0?'<td class="bear-text">SHORT</td>':'<td>—</td>').join(''));
-        return `<tr class="${p.pair===selectedPair?'selected':''}" onclick="selectPair('${p.pair}')"><td>${p.pair}</td><td>${p.quoteStale?'◷ ':''}${p.price.toFixed(p.decimals)}</td>${cells}</tr>`;
-      }).join('');
+      if (activeLeftTab === "auction") window.fxProfile?.draw(screenerData);
       updateFilterPillCounts();
       updateSortHeaderArrows();
       const rows = getFilteredAndSortedPairs();
@@ -2282,6 +2283,7 @@
     }
 
     function switchLeftTab(tab) {
+      document.querySelector(".workspace").classList.toggle("mp-open",tab==="auction");
       activeLeftTab = tab;
       const scrView = document.getElementById("screener-table-view");
       const trkView = document.getElementById("tracker-table-view");
@@ -2289,6 +2291,7 @@
       const actBox = document.getElementById("tracker-actions-box");
       document.getElementById("auction-view").style.display = tab==="auction" ? "block" : "none";
       if (tab==="auction") {
+        window.fxProfile?.draw(screenerData);
         scrView.style.display = trkView.style.display = searchBox.style.display = actBox.style.display = "none";
         document.querySelectorAll(".filter-pills .pill").forEach(btn=>btn.classList.toggle("active",btn.dataset.filter==="auction"));
         return;

@@ -39,7 +39,23 @@ from fx_screener2.engine.scorer import (
 from fx_screener2.engine.strength import get_pair_strength_pillar_score
 from fx_screener2.engine.tracker import SignalTracker, TrackedSignal
 from fx_screener2.universe import UNIVERSE_MAP
-from fx_screener2.engine.auction import auction
+from fx_screener2.engine.auction import auction, profile as prior_profile
+
+
+def profile_visual(closed):
+    """Display only. Mirror the engine's reference grid and exclude its two confirmation bars."""
+    window = closed.tail(242)
+    ref = window.iloc[:-2]
+    edges = np.linspace(ref.Low.min(), ref.High.max(), 41)
+    bars = ref[['Low', 'High']].to_numpy(float)
+    counts = ((bars[120:, 0, None] < edges[1:]) & (bars[120:, 1, None] >= edges[:-1])).sum(axis=0)
+    chart = window.tail(122)
+    candles = chart[['Open','High','Low','Close']].to_numpy(float)
+    if not np.isfinite(candles).all():
+        return None
+    return dict(edges=edges.tolist(), counts=counts.tolist(),
+                prior=list(prior_profile(bars[:120],edges)), candles=candles.tolist(),
+                times=(pd.to_datetime(chart.index,utc=True).strftime('%d %b %H:%M')).tolist())
 
 
 def auction_snapshot(universe):
@@ -59,6 +75,8 @@ def auction_snapshot(universe):
             data = auction(closed)
             if data:
                 result[name] = dict(data, asof=end.isoformat(), stale=end < cutoff)
+                if "Open" in closed:
+                    result[name]["visual"] = profile_visual(closed)
         except (KeyError, ValueError, TypeError, IndexError):
             continue
     return result
