@@ -39,6 +39,29 @@ from fx_screener2.engine.scorer import (
 from fx_screener2.engine.strength import get_pair_strength_pillar_score
 from fx_screener2.engine.tracker import SignalTracker, TrackedSignal
 from fx_screener2.universe import UNIVERSE_MAP
+from fx_screener2.engine.auction import auction
+
+
+def auction_snapshot(universe):
+    cutoff = pd.Timestamp.now(tz="UTC").floor("h")
+    result = {}
+    for name, frames in universe.items():
+        if "/" not in name or name.startswith(("XAU", "XAG", "BRENT", "COPPER")):
+            continue
+        result[name] = None
+        try:
+            bars = frames["H1"]
+            times = pd.to_datetime(bars.index, utc=True)
+            closed = bars.loc[times < cutoff]
+            if not times.is_monotonic_increasing or not times.is_unique or closed.empty:
+                continue
+            end = pd.to_datetime(closed.index[-1], utc=True) + pd.Timedelta(hours=1)
+            data = auction(closed)
+            if data:
+                result[name] = dict(data, asof=end.isoformat(), stale=end < cutoff)
+        except (KeyError, ValueError, TypeError, IndexError):
+            continue
+    return result
 
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -63,6 +86,8 @@ class ScreenerWebState:
         start_worker: bool = True,
     ) -> None:
         self.lock = threading.Lock()
+        self.last_quote_epoch = 0.0
+        self.recent_quotes = {}
         self.config = config or AppConfig.load()
         self.tracker = tracker or SignalTracker()
         self.universe_data: Dict[str, Dict[str, pd.DataFrame]] = {}
@@ -96,6 +121,8 @@ class ScreenerWebState:
                 if not quotes:
                     continue
                 with self.lock:
+                    self.last_quote_epoch = datetime.now().timestamp()
+                    self.recent_quotes = quotes
                     for pair, spot_price in quotes.items():
                         tfs = self.universe_data.get(pair)
                         if not tfs:
@@ -378,6 +405,7 @@ def create_web_app(
                     for p, d, s in res.strength_matrix.top_pairings
                 ],
             },
+            "auction": auction_snapshot(state.universe_data),
             "pairs": [_serialize_pair(p) for p in res.pairs],
             "alerts": res.alert_pairs,
             "tracker": {
@@ -393,9 +421,14 @@ def create_web_app(
         if res is None:
             raise HTTPException(status_code=503, detail="Screener state not initialized")
         return {
-            "last_updated": state.last_updated,
+            "source": res.source,
+            "feed_stale": datetime.now().timestamp() - state.last_quote_epoch > 75,
+            "fresh_count": len(state.recent_quotes),
+            "last_updated": (datetime.fromtimestamp(state.last_quote_epoch).strftime("%H:%M:%S")
+                             if state.last_quote_epoch else "waiting"),
             "quotes": {
                 p.spec.pair: {
+                    "recent": p.spec.pair in state.recent_quotes,
                     "price": round(p.price, p.spec.decimals),
                     "change_d1_pct": round(p.change_d1_pct, 2),
                 }

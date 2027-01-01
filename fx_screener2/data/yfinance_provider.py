@@ -71,33 +71,35 @@ class YFinanceProvider(MarketDataProvider):
     def fetch_live_spot_quotes(self, pairs: List[str] | None = None) -> Dict[str, float]:
         """Fetch real-time streaming FX & Metal spot prices via Yahoo Finance v8 chart meta + 1m quote."""
         import yfinance as yf
-        from concurrent.futures import ThreadPoolExecutor
+        from concurrent.futures import ThreadPoolExecutor, wait
+        from math import isfinite
 
-        target_pairs = pairs or ALL_PAIRS
-        specs = [UNIVERSE_MAP[p] for p in target_pairs if p in UNIVERSE_MAP]
-        quotes: Dict[str, float] = {}
-
-        def _fetch_one(spec: Any) -> tuple[str, float | None]:
-            for tk in (spec.yf_ticker, spec.yf_fallback):
+        def recent(spec):
+            for ticker in dict.fromkeys((spec.yf_ticker, spec.yf_fallback)):
+                if not ticker:
+                    continue
                 try:
-                    t = yf.Ticker(tk)
-                    fi = getattr(t, "fast_info", None)
-                    if fi is not None:
-                        lp = getattr(fi, "last_price", None)
-                        if lp is not None and float(lp) > 0:
-                            return spec.pair, float(lp)
+                    bars = yf.Ticker(ticker).history(period="1d", interval="1m",
+                        auto_adjust=False, actions=False, timeout=5)
+                    prices = bars["Close"].dropna()
+                    if prices.empty:
+                        continue
+                    age = pd.Timestamp.now(tz="UTC") - pd.to_datetime(prices.index[-1], utc=True)
+                    price = float(prices.iloc[-1])
+                    if 0 < price and isfinite(price) and -60 <= age.total_seconds() <= 300:
+                        return price
                 except Exception:
-                    pass
-            return spec.pair, None
+                    logger.debug("Quote unavailable for %s", ticker, exc_info=True)
+            return None
 
+        # A slow symbol must not block publishing the other instruments.
+        pool = ThreadPoolExecutor(max_workers=10)
         try:
-            with ThreadPoolExecutor(max_workers=12) as pool:
-                for pair, price in pool.map(_fetch_one, specs):
-                    if price is not None and price > 0:
-                        quotes[pair] = price
-        except Exception:
-            pass
-        return quotes
+            tasks = {pool.submit(recent, UNIVERSE_MAP[p]): p for p in (pairs or ALL_PAIRS)}
+            done, _ = wait(tasks, timeout=12)
+            return {tasks[f]: f.result() for f in done if f.result() is not None}
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
     def fetch_universe(
         self, pairs: List[str] | None = None

@@ -1303,6 +1303,7 @@
       <div class="filter-toolbar">
         <div class="filter-pills">
           <button class="pill active" data-filter="all" id="pill-all" onclick="setFilterMode('all')">All (33)</button>
+          <button class="pill" data-filter="auction" onclick="switchLeftTab('auction')">Market Profile</button>
           <button class="pill" data-filter="top5" id="pill-top5" onclick="setFilterMode('top5')">★ Top 5 L/S</button>
           <button class="pill" data-filter="early" id="pill-early" onclick="setFilterMode('early')">⚡ Early Entries</button>
           <button class="pill" data-filter="exit_alerts" id="pill-exit" onclick="setFilterMode('exit_alerts')" style="border-color:rgba(245,158,11,0.5); color:#fbbf24;">⚠ Exit Alerts</button>
@@ -1326,6 +1327,12 @@
         </div>
       </div>
 
+      <div class="table-container" id="auction-view" style="display:none">
+        <p style="padding:8px">Research · hourly TPO · closed bars UTC · live rate shared with Technical Analysis<br>
+        E1 migration · E2 acceptance · E3 failed auction · E4 breakout · E5 regime. Dash means no signal.</p>
+        <table><thead><tr><th>Pair</th><th>Rate</th><th>Close UTC</th><th>VAL</th><th>POC</th><th>VAH</th><th>E1</th><th>E2</th><th>E3</th><th>E4</th><th>E5</th></tr></thead>
+        <tbody id="auction-body"></tbody></table>
+      </div>
       <div class="table-container" id="screener-table-view">
         <table>
           <thead>
@@ -2029,6 +2036,14 @@
     }
 
     function renderScreenerTable() {
+      const profiles = screenerData?.auction || {};
+      document.getElementById("auction-body").innerHTML = (screenerData?.pairs || []).filter(p => Object.hasOwn(profiles,p.pair)).map(p => {
+        const a = profiles[p.pair];
+        const cells = !a ? '<td colspan="9">Insufficient data</td>' :
+          '<td>'+a.asof.slice(5,16).replace('T',' ')+'</td>'+a.levels.map(x=>'<td>'+x.toFixed(p.decimals)+'</td>').join('')+
+          (a.stale || p.quoteStale ? '<td colspan="5">Stale</td>' : a.signals.map(s=>s>0?'<td class="bull-text">LONG</td>':s<0?'<td class="bear-text">SHORT</td>':'<td>—</td>').join(''));
+        return `<tr class="${p.pair===selectedPair?'selected':''}" onclick="selectPair('${p.pair}')"><td>${p.pair}</td><td>${p.quoteStale?'◷ ':''}${p.price.toFixed(p.decimals)}</td>${cells}</tr>`;
+      }).join('');
       updateFilterPillCounts();
       updateSortHeaderArrows();
       const rows = getFilteredAndSortedPairs();
@@ -2272,6 +2287,12 @@
       const trkView = document.getElementById("tracker-table-view");
       const searchBox = document.getElementById("screener-search-box");
       const actBox = document.getElementById("tracker-actions-box");
+      document.getElementById("auction-view").style.display = tab==="auction" ? "block" : "none";
+      if (tab==="auction") {
+        scrView.style.display = trkView.style.display = searchBox.style.display = actBox.style.display = "none";
+        document.querySelectorAll(".filter-pills .pill").forEach(btn=>btn.classList.toggle("active",btn.dataset.filter==="auction"));
+        return;
+      }
 
       if (tab === "tracker") {
         scrView.style.display = "none";
